@@ -10,7 +10,6 @@ import { SensorsPage } from './sensors.page';
 const routes: Routes = [
   { path: '', component: SensorsPage },
   { path: 'new', component: SensorCropPage },
-  { path: ':id/edit', component: SensorCropPage },
 ];
 
 @NgModule({

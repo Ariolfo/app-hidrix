@@ -38,6 +38,11 @@
         <ion-label>
           <h2>{{ a.name }}</h2>
           <p>{{ a.email }}</p>
+          <p *ngIf="a.isSuperUser">Superusuario</p>
+          <p *ngIf="a.projectName">
+            {{ a.projectName }}
+            <span *ngIf="a.isProjectLeader"> · Líder</span>
+          </p>
           <p [class.inactive]="!a.active">
             {{ a.active ? 'Activo' : 'Inactivo' }}
             <span *ngIf="isSelf(a)"> · Tú</span>

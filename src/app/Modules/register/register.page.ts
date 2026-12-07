@@ -3,9 +3,11 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
 
+import { ProjectOption } from '../../Shared/Models/assignment';
 import { GeoCity, GeoCountry, GeoDepartment } from '../../Shared/Models/geo';
 import { AuthService } from '../../Shared/Services/auth.service';
 import { GeoService } from '../../Shared/Services/geo.service';
+import { ProjectService } from '../../Shared/Services/project.service';
 
 @Component({
   selector: 'app-register',
@@ -18,6 +20,7 @@ export class RegisterPage implements OnInit {
   countries: GeoCountry[] = [];
   departments: GeoDepartment[] = [];
   cities: GeoCity[] = [];
+  projects: ProjectOption[] = [];
   catalogLoading = true;
   catalogError: string | null = null;
   submitting = false;
@@ -26,6 +29,7 @@ export class RegisterPage implements OnInit {
   constructor(
     private readonly fb: FormBuilder,
     private readonly geo: GeoService,
+    private readonly projectsApi: ProjectService,
     private readonly auth: AuthService,
     private readonly router: Router,
     private readonly toastCtrl: ToastController
@@ -37,6 +41,8 @@ export class RegisterPage implements OnInit {
       countryId: [null as number | null, Validators.required],
       departmentId: [null as number | null, Validators.required],
       cityId: [null as number | null, Validators.required],
+      projectId: [null as number | null, Validators.required],
+      dataHandlingAccepted: [false, Validators.requiredTrue],
     });
   }
 
@@ -69,10 +75,12 @@ export class RegisterPage implements OnInit {
   async onCountryChange(paisId: number | null): Promise<void> {
     this.departments = [];
     this.cities = [];
-    this.form.patchValue({ departmentId: null, cityId: null });
+    this.projects = [];
+    this.form.patchValue({ departmentId: null, cityId: null, projectId: null });
     if (paisId == null) {
       return;
     }
+    await this.loadProjects(paisId);
     try {
       this.departments = await this.geo.getDepartments(paisId);
       const valle = this.departments.find((d) =>
@@ -85,6 +93,20 @@ export class RegisterPage implements OnInit {
     } catch (e) {
       await this.showToast(
         e instanceof Error ? e.message : 'Error al cargar departamentos'
+      );
+    }
+  }
+
+  async loadProjects(countryId: number): Promise<void> {
+    try {
+      this.projects = await this.projectsApi.listOpen(countryId);
+      if (this.projects.length === 1) {
+        this.form.patchValue({ projectId: this.projects[0].id });
+      }
+    } catch (e) {
+      this.projects = [];
+      await this.showToast(
+        e instanceof Error ? e.message : 'No se pudieron cargar los proyectos'
       );
     }
   }
@@ -107,6 +129,12 @@ export class RegisterPage implements OnInit {
   async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      if (this.form.get('dataHandlingAccepted')?.invalid) {
+        await this.showToast(
+          'Debes autorizar el tratamiento de datos para continuar.'
+        );
+        return;
+      }
       await this.showToast('Completa todos los campos correctamente.');
       return;
     }
@@ -132,6 +160,7 @@ export class RegisterPage implements OnInit {
         country: country.name,
         department: department.name,
         city: city.name,
+        projectId: Number(this.form.value.projectId),
       });
       if (auth.emailConfirmationRequired) {
         await this.showToast(

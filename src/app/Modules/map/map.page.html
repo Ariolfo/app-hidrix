@@ -60,12 +60,14 @@
     <button
       type="button"
       class="module-card"
+      [class.locked]="!canOpen(sensor)"
       *ngFor="let sensor of visibleSensors; let i = index"
       (click)="openSensor(sensor)"
     >
       <span class="module-line">
         {{ i + 1 }}. {{ sensor.name }}
         <span *ngIf="isOffline(sensor)" class="offline-tag">offline</span>
+        <span *ngIf="!canOpen(sensor)" class="locked-tag">sin asignación</span>
       </span>
     </button>
   </div>

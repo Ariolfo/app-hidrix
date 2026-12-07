@@ -8,9 +8,9 @@
         <ion-icon slot="icon-only" name="home-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title>Sensores · cultivos</ion-title>
+    <ion-title>Sensores · agricultor</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="goCreate()" aria-label="Asignar cultivo">
+      <ion-button (click)="goCreate()" aria-label="Asignar estación">
         <ion-icon slot="icon-only" name="add-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -20,7 +20,7 @@
 <ion-content class="page">
   <div *ngIf="loading" class="state">
     <ion-spinner name="crescent" color="primary"></ion-spinner>
-    <p>Cargando sensores…</p>
+    <p>Cargando asignaciones…</p>
   </div>
 
   <div *ngIf="!loading && error" class="state error">
@@ -30,54 +30,47 @@
 
   <ng-container *ngIf="!loading && !error">
     <div class="actions">
-      <ion-button expand="block" (click)="goCreate()">Asignar cultivo</ion-button>
+      <ion-button expand="block" (click)="goCreate()">
+        Asignar estación a agricultor
+      </ion-button>
+      <p class="hint" *ngIf="scopeHint">{{ scopeHint }}</p>
     </div>
 
-    <ion-list *ngFor="let country of groups">
+    <ng-container *ngFor="let country of groups">
       <ion-list-header>
         <ion-label>{{ country.countryName }}</ion-label>
       </ion-list-header>
-
-      <ng-container *ngFor="let net of country.networks">
+      <ng-container *ngFor="let network of country.networks">
         <ion-item-divider>
-          <ion-label>{{ net.networkName }}</ion-label>
+          <ion-label>{{ network.networkName }} ({{ network.rows.length }})</ion-label>
         </ion-item-divider>
-
-        <div class="sensor-table-wrap">
-          <table class="sensor-table">
-            <thead>
-              <tr>
-                <th>Sensor</th>
-                <th>Cultivo</th>
-                <th>CC est. (%)</th>
-                <th>Método</th>
-                <th>Fecha estimación</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                *ngFor="let s of net.sensors"
-                class="clickable"
-                (click)="goEdit(s)"
-              >
-                <td>
-                  <strong>{{ s.name }}</strong>
-                  <span *ngIf="s.deviceName" class="sub">{{ s.deviceName }}</span>
-                  <span *ngIf="s.farm" class="sub">{{ s.farm }}</span>
-                </td>
-                <td>{{ s.cropName || '—' }}</td>
-                <td>{{ formatFc(s.estimatedFieldCapacity) }}</td>
-                <td>{{ s.estimationMethod || '—' }}</td>
-                <td>{{ formatEstimationDate(s.estimationDate) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <ion-list>
+          <ion-item *ngFor="let row of network.rows" lines="full">
+            <ion-label>
+              <h2>{{ row.farmerName }}</h2>
+              <p>{{ row.farmerEmail }}</p>
+              <p>
+                <strong>{{ row.serial }} · {{ row.cropName || row.visualitiCropName || 'Sin cultivo' }} · {{ row.countryName || 'Sin país' }}</strong>
+                <span *ngIf="row.deviceName"> · {{ row.deviceName }}</span>
+              </p>
+            </ion-label>
+            <ion-button
+              *ngIf="row.canManage"
+              slot="end"
+              fill="clear"
+              color="danger"
+              (click)="confirmRemove(row)"
+              aria-label="Quitar"
+            >
+              <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+            </ion-button>
+          </ion-item>
+        </ion-list>
       </ng-container>
-    </ion-list>
+    </ng-container>
 
-    <div *ngIf="!groups.length" class="state">
-      <p>No hay sensores en Visualiti.</p>
+    <div *ngIf="!rows.length" class="state">
+      <p>Aún no hay estaciones asignadas a agricultores.</p>
     </div>
   </ng-container>
 </ion-content>

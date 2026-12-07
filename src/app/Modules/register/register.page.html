@@ -114,6 +114,37 @@
         </ion-select>
       </ion-item>
 
+      <ion-item class="outlined">
+        <ion-select
+          label="Proyecto"
+          labelPlacement="stacked"
+          formControlName="projectId"
+          placeholder="Selecciona el proyecto"
+          interface="popover"
+          [disabled]="!projects.length"
+        >
+          <ion-select-option *ngFor="let p of projects" [value]="p.id">
+            {{ p.name }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+      <p class="hint" *ngIf="!projects.length">
+        No hay proyectos activos para el país seleccionado.
+      </p>
+
+      <ion-item class="consent" lines="none">
+        <ion-checkbox
+          slot="start"
+          formControlName="dataHandlingAccepted"
+          [disabled]="submitting"
+        ></ion-checkbox>
+        <ion-label class="ion-text-wrap">
+          Autorizo el tratamiento de mis datos personales.
+          <app-privacy-policy-link></app-privacy-policy-link>
+          <a class="consent-summary" routerLink="/manejo-datos">Ver resumen</a>
+        </ion-label>
+      </ion-item>
+
     </ion-list>
 
     <div class="actions">

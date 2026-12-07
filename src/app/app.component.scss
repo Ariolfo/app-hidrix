@@ -31,6 +31,15 @@ ion-menu .admin-item {
   font-size: 0.95rem;
 }
 
+ion-menu .user-items {
+  background: #eef3f8;
+}
+
+ion-menu .user-item {
+  --padding-start: 44px;
+  font-size: 0.92rem;
+}
+
 ion-menu ion-accordion ion-item[slot='header'] {
   --background: transparent;
 }

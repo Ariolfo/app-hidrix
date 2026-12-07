@@ -118,21 +118,26 @@ export class SensorDetailPage implements OnInit, OnDestroy {
   }
 
   get headerTitle(): string {
+    if (this.sensor?.name?.includes(' · ')) {
+      return this.sensor.name;
+    }
     if (!this.sensorId) {
       return 'Sensor';
     }
-    const crop = this.cropLabel;
-    return crop ? `Sensor ${this.sensorId} – ${crop}` : `Sensor ${this.sensorId}`;
+    const crop = this.cropLabel || 'Sin cultivo';
+    const country = this.sensor?.countryName || 'Sin país';
+    return `${this.sensorId} · ${crop} · ${country}`;
   }
 
   get cropLabel(): string | null {
-    if (!this.sensor?.name) {
-      return this.cropProfile?.name ?? null;
+    if (this.sensor?.cropName) {
+      return this.sensor.cropName;
     }
-    const parts = this.sensor.name.split(/[–-]/);
+    const name = this.sensor?.name ?? '';
+    const parts = name.split(' · ');
     if (parts.length >= 2) {
-      const crop = parts[parts.length - 1].trim();
-      return crop || null;
+      const crop = parts[1].trim();
+      return crop && crop !== 'Sin cultivo' ? crop : this.cropProfile?.name ?? null;
     }
     return this.cropProfile?.name ?? null;
   }

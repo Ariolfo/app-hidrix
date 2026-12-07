@@ -1,0 +1,119 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="openMenu()" aria-label="Menú">
+        <ion-icon slot="icon-only" name="menu-outline"></ion-icon>
+      </ion-button>
+      <ion-button (click)="goHome()" aria-label="Inicio" color="primary">
+        <ion-icon slot="icon-only" name="home-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Sensores proyecto</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="load()" aria-label="Actualizar">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div *ngIf="loading" class="state">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando estaciones Visualiti…</p>
+  </div>
+
+  <div *ngIf="!loading && error" class="state error">
+    <p>{{ error }}</p>
+    <ion-button fill="outline" (click)="load()">Reintentar</ion-button>
+  </div>
+
+  <ng-container *ngIf="!loading && !error">
+    <section class="block">
+      <h2>Proyecto</h2>
+      <p class="hint">
+        Elija un proyecto ya creado. Las estaciones se agrupan por país.
+      </p>
+      <ion-item lines="full" *ngIf="projects.length">
+        <ion-select
+          label="Proyecto"
+          labelPlacement="stacked"
+          interface="popover"
+          placeholder="Seleccione"
+          [(ngModel)]="selectedProjectId"
+        >
+          <ion-select-option *ngFor="let p of projects" [value]="p.id">
+            {{ p.name }} · {{ p.countryName || 'Sin país' }} ({{ p.stationCount }})
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+      <p class="hint" *ngIf="!projects.length">
+        No hay proyectos activos. Créelos en Gestión proyectos.
+      </p>
+    </section>
+
+    <section class="block">
+      <h2>Estaciones sin asignar</h2>
+      <ng-container *ngFor="let bucket of unassignedByCountry">
+        <ion-list-header>
+          <ion-label>{{ bucket.countryName }} ({{ bucket.stations.length }})</ion-label>
+        </ion-list-header>
+        <ion-list>
+          <ion-item *ngFor="let s of bucket.stations" lines="full">
+            <ion-label>
+              <h2>{{ s.serial }} · {{ s.cropName || 'Sin cultivo' }} · {{ s.countryName || 'Sin país' }}</h2>
+              <p *ngIf="s.deviceName">{{ s.deviceName }}</p>
+            </ion-label>
+            <ion-button
+              slot="end"
+              fill="outline"
+              size="small"
+              (click)="assign(s)"
+              [disabled]="selectedProjectId == null"
+            >
+              Asignar
+            </ion-button>
+          </ion-item>
+        </ion-list>
+      </ng-container>
+      <div *ngIf="!unassignedByCountry.length" class="state compact">
+        <p>No hay estaciones sin asignar.</p>
+      </div>
+    </section>
+
+    <section class="block bottom">
+      <h2>Por proyecto</h2>
+      <ng-container *ngFor="let g of groups">
+        <ion-list-header>
+          <ion-label>{{ g.projectName }} ({{ g.stations.length }})</ion-label>
+        </ion-list-header>
+        <ng-container *ngFor="let bucket of stationsByCountry(g.stations)">
+          <p class="hint country">{{ bucket.countryName }}</p>
+          <ion-list>
+            <ion-item *ngFor="let s of bucket.stations" lines="full">
+              <ion-label>
+                <h2>{{ s.serial }} · {{ s.cropName || 'Sin cultivo' }} · {{ s.countryName || 'Sin país' }}</h2>
+                <p *ngIf="s.deviceName">{{ s.deviceName }}</p>
+              </ion-label>
+              <ion-button
+                slot="end"
+                fill="clear"
+                color="medium"
+                size="small"
+                (click)="unassign(s)"
+              >
+                Quitar
+              </ion-button>
+            </ion-item>
+          </ion-list>
+        </ng-container>
+        <ion-item *ngIf="!g.stations.length" lines="none">
+          <ion-label color="medium">Sin estaciones</ion-label>
+        </ion-item>
+      </ng-container>
+      <div *ngIf="!groups.length" class="state compact">
+        <p>No hay proyectos activos.</p>
+      </div>
+    </section>
+  </ng-container>
+</ion-content>

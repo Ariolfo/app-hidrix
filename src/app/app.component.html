@@ -14,6 +14,13 @@
           </ion-item>
         </ion-menu-toggle>
 
+        <ion-menu-toggle auto-hide="false" *ngIf="isProjectLeader && !isAdmin">
+          <ion-item button detail="false" (click)="openPage('/sensors')">
+            <ion-icon slot="start" name="radio-outline"></ion-icon>
+            <ion-label>Sensores · agricultor</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+
         <ng-container *ngIf="isAdmin">
           <ion-menu-toggle
             auto-hide="false"
@@ -47,6 +54,31 @@
                   <ion-label>{{ p.title }}</ion-label>
                 </ion-item>
               </ion-menu-toggle>
+
+              <ion-accordion-group class="user-menu">
+                <ion-accordion value="users">
+                  <ion-item slot="header" class="admin-item">
+                    <ion-icon slot="start" name="people-outline"></ion-icon>
+                    <ion-label>Gestión usuarios</ion-label>
+                  </ion-item>
+                  <div class="user-items" slot="content">
+                    <ion-menu-toggle
+                      auto-hide="false"
+                      *ngFor="let p of userPages"
+                    >
+                      <ion-item
+                        button
+                        detail="false"
+                        class="user-item"
+                        (click)="openPage(p.url)"
+                      >
+                        <ion-icon slot="start" [name]="p.icon"></ion-icon>
+                        <ion-label>{{ p.title }}</ion-label>
+                      </ion-item>
+                    </ion-menu-toggle>
+                  </div>
+                </ion-accordion>
+              </ion-accordion-group>
             </div>
           </ion-accordion>
         </ion-accordion-group>

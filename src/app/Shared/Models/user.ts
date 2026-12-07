@@ -20,6 +20,7 @@ export interface RegisterRequest {
   country: string;
   department: string;
   city: string;
+  projectId: number;
   deviceId?: string;
   platform: string;
 }

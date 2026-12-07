@@ -48,6 +48,19 @@
         </ion-input>
       </ion-item>
 
+      <ion-item class="consent" lines="none">
+        <ion-checkbox
+          slot="start"
+          formControlName="dataHandlingAccepted"
+          [disabled]="submitting"
+        ></ion-checkbox>
+        <ion-label class="ion-text-wrap">
+          Autorizo el tratamiento de mis datos personales.
+          <app-privacy-policy-link></app-privacy-policy-link>
+          <a class="consent-summary" routerLink="/manejo-datos">Ver resumen</a>
+        </ion-label>
+      </ion-item>
+
     </ion-list>
 
     <div class="actions">

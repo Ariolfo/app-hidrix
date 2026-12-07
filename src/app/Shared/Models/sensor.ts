@@ -26,6 +26,15 @@ export interface Sensor {
   longitude?: number | null;
   /** Zona horaria IANA del país de la red (America/Bogota, …). */
   timeZoneId?: string;
+  /** Cultivo de la estación. */
+  cropName?: string | null;
+  /** País resuelto por coordenadas. */
+  countryName?: string | null;
+  /**
+   * True si el usuario puede abrir detalle/histórico.
+   * Admin siempre; agricultor solo con estación asignada.
+   */
+  canConsult?: boolean;
 }
 
 /** Punto de histórico de humedad. */

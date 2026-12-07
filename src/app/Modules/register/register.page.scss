@@ -91,3 +91,36 @@
     vertical-align: middle;
   }
 }
+
+.hint {
+  margin: 0 4px 8px;
+  color: #546e7a;
+  font-size: 0.85rem;
+}
+
+.consent {
+  --background: transparent;
+  --padding-start: 4px;
+  --inner-padding-end: 4px;
+  margin: 0.25rem 0 0.5rem;
+  align-items: flex-start;
+
+  ion-checkbox {
+    margin-top: 0.2rem;
+    margin-right: 0.65rem;
+  }
+
+  ion-label {
+    color: #546e7a;
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+}
+
+.consent-summary {
+  display: inline-block;
+  margin-left: 0.35rem;
+  color: #1060c0;
+  font-weight: 600;
+  text-decoration: underline;
+}

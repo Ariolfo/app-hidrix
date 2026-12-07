@@ -1,0 +1,148 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="openMenu()" aria-label="Menú">
+        <ion-icon slot="icon-only" name="menu-outline"></ion-icon>
+      </ion-button>
+      <ion-button (click)="goHome()" aria-label="Inicio" color="primary">
+        <ion-icon slot="icon-only" name="home-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Gestión proyectos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div *ngIf="loading" class="state">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando proyectos…</p>
+  </div>
+
+  <div *ngIf="!loading && error" class="state error">
+    <p>{{ error }}</p>
+    <ion-button fill="outline" (click)="load()">Reintentar</ion-button>
+  </div>
+
+  <ng-container *ngIf="!loading && !error">
+    <section class="block">
+      <h2>{{ formTitle }}</h2>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <ion-item lines="full">
+          <ion-input
+            formControlName="name"
+            label="Nombre del proyecto"
+            labelPlacement="stacked"
+            placeholder="Nombre"
+          ></ion-input>
+        </ion-item>
+        <ion-item lines="full">
+          <ion-input
+            formControlName="leaderName"
+            label="Líder"
+            labelPlacement="stacked"
+            placeholder="Nombre del líder"
+          ></ion-input>
+        </ion-item>
+        <ion-item lines="full">
+          <ion-input
+            formControlName="leaderEmail"
+            type="email"
+            label="Correo del líder"
+            labelPlacement="stacked"
+            placeholder="correo@ejemplo.com"
+          ></ion-input>
+        </ion-item>
+        <ion-item lines="full">
+          <ion-select
+            formControlName="countryId"
+            label="País"
+            labelPlacement="stacked"
+            interface="popover"
+            placeholder="Seleccione el país"
+          >
+            <ion-select-option *ngFor="let c of countries" [value]="c.id">
+              {{ c.name }}
+            </ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ion-button expand="block" type="submit" [disabled]="saving">
+          {{ editingId == null ? 'Crear proyecto' : 'Guardar cambios' }}
+        </ion-button>
+        <ion-button
+          *ngIf="editingId != null"
+          expand="block"
+          fill="outline"
+          type="button"
+          (click)="cancelEdit()"
+        >
+          Cancelar edición
+        </ion-button>
+      </form>
+    </section>
+
+    <section class="block">
+      <h2>Proyectos</h2>
+      <ion-list>
+        <ion-item *ngFor="let p of currentProjects" lines="full" class="project-row">
+          <ion-label class="ion-text-wrap">
+            <h2>{{ p.name }}</h2>
+            <p>{{ p.leaderName || 'Sin líder' }} · {{ p.leaderEmail || 'sin correo' }}</p>
+            <p>
+              {{ p.countryName || 'Sin país' }}
+              · {{ p.stationCount }} estaciones
+              · {{ p.active ? 'Activo' : 'Inactivo' }}
+            </p>
+          </ion-label>
+          <ion-buttons slot="end" class="row-actions">
+            <ion-button
+              fill="clear"
+              color="medium"
+              (click)="toggleActive(p)"
+              [attr.aria-label]="p.active ? 'Inactivar' : 'Activar'"
+            >
+              <ion-icon
+                slot="icon-only"
+                [name]="p.active ? 'pause-circle-outline' : 'play-circle-outline'"
+              ></ion-icon>
+            </ion-button>
+            <ion-button fill="clear" color="medium" (click)="startEdit(p)" aria-label="Editar">
+              <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+            </ion-button>
+            <ion-button
+              fill="clear"
+              color="danger"
+              (click)="confirmDelete(p)"
+              aria-label="Eliminar"
+            >
+              <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-item>
+      </ion-list>
+      <div *ngIf="!currentProjects.length" class="state compact">
+        <p>Aún no hay proyectos.</p>
+      </div>
+    </section>
+
+    <section class="block" *ngIf="deletedProjects.length">
+      <h2>Eliminados</h2>
+      <p class="hint">
+        Permanecen 30 días en la base de datos. Después se borran por completo.
+      </p>
+      <ion-list>
+        <ion-item *ngFor="let p of deletedProjects" lines="full" class="project-row">
+          <ion-label class="ion-text-wrap">
+            <h2>{{ p.name }}</h2>
+            <p>{{ p.leaderName || 'Sin líder' }} · {{ p.leaderEmail || 'sin correo' }}</p>
+            <p>{{ p.countryName || 'Sin país' }} · {{ purgeLabel(p) }}</p>
+          </ion-label>
+          <ion-buttons slot="end" class="row-actions">
+            <ion-button fill="clear" color="medium" (click)="restore(p)" aria-label="Recuperar">
+              <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-item>
+      </ion-list>
+    </section>
+  </ng-container>
+</ion-content>

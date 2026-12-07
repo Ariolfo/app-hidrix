@@ -50,6 +50,7 @@ export class AuthService {
       country: payload.country,
       department: payload.department,
       city: payload.city,
+      projectId: payload.projectId,
       platform: payload.platform ?? this.detectPlatform(),
       ...(payload.deviceId ? { deviceId: payload.deviceId } : {}),
     };

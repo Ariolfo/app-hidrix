@@ -169,15 +169,33 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * Prefetch del histórico en background y navega al detalle con snapshot del sensor.
-   * @param sensor Sensor seleccionado en el mapa.
+   * El agricultor ve todas las estaciones, pero solo consulta las asignadas.
    */
   openSensor(sensor: Sensor): void {
+    if (sensor.canConsult === false) {
+      void this.toastCtrl
+        .create({
+          message:
+            'Esta estación está visible en el mapa, pero no tiene asignación para consultar sus datos.',
+          duration: 3200,
+          color: 'warning',
+          position: 'bottom',
+        })
+        .then((t) => t.present());
+      return;
+    }
+
     this.sensorCache.setSensor(sensor);
     // Dispara with-history mientras navega (caché lista al pintar la gráfica).
     this.sensorService.prefetchWithHistory(sensor.id, '7d');
     void this.router.navigate(['/sensor', sensor.id], {
       state: { sensor },
     });
+  }
+
+  /** True si el usuario puede abrir el detalle de la estación. */
+  canOpen(sensor: Sensor): boolean {
+    return sensor.canConsult !== false;
   }
 
   isOffline(sensor: Sensor): boolean {
@@ -599,10 +617,12 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       });
       const conn = (sensor.connectivity || (sensor.online === false ? 'offline' : '—')).toString();
       const hw = sensor.hardwareStatus || '—';
+      const locked = sensor.canConsult === false;
       marker.bindPopup(
         `<strong>${this.escapeHtml(sensor.name)}</strong><br/>` +
           `${this.escapeHtml(sensor.id)} · humedad: ${this.escapeHtml(sensor.status)}<br/>` +
-          `estación: ${this.escapeHtml(conn)} · hardware: ${this.escapeHtml(hw)}`
+          `estación: ${this.escapeHtml(conn)} · hardware: ${this.escapeHtml(hw)}` +
+          (locked ? '<br/><em>Sin asignación para consultar</em>' : '')
       );
       marker.on('click', () => {
         this.openSensor(sensor);

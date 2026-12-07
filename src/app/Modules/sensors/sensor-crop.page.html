@@ -2,11 +2,13 @@
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/sensors"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ pageTitle }}</ion-title>
+    <ion-buttons slot="end">
       <ion-button (click)="goHome()" aria-label="Inicio" color="primary">
         <ion-icon slot="icon-only" name="home-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title>{{ pageTitle }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -17,100 +19,73 @@
   </div>
 
   <form *ngIf="!loading" [formGroup]="form" (ngSubmit)="submit()">
-    <ion-list lines="none" class="form-list">
-      <ion-item class="outlined">
+    <ion-list>
+      <ion-item lines="full">
         <ion-select
-          label="Sensor (Visualiti)"
+          formControlName="farmerId"
+          label="Agricultor"
           labelPlacement="stacked"
-          formControlName="name"
           interface="popover"
-          placeholder="Selecciona el sensor"
-          [disabled]="isEdit"
-          (ionChange)="onSensorPicked($any($event).detail.value)"
+          placeholder="Seleccione agricultor"
         >
-          <ion-select-option *ngFor="let s of sensors" [value]="s.name">
-            {{ s.name }}
-            <ng-container *ngIf="s.deviceName"> — {{ s.deviceName }}</ng-container>
-            <ng-container *ngIf="s.cropName"> ({{ s.cropName }})</ng-container>
+          <ion-select-option *ngFor="let f of farmers" [value]="f.id">
+            {{ f.name }} · {{ f.email }}<span *ngIf="f.countryName"> · {{ f.countryName }}</span>
           </ion-select-option>
         </ion-select>
       </ion-item>
 
-      <ion-item *ngIf="deviceName" class="outlined" lines="none">
-        <ion-label>
-          <p>Dispositivo</p>
-          <h3>{{ deviceName }}</h3>
+      <ion-item lines="full">
+        <ion-select
+          formControlName="serial"
+          label="Estación"
+          labelPlacement="stacked"
+          interface="popover"
+          placeholder="Serial Visualiti"
+        >
+          <ion-select-option *ngFor="let s of sensors" [value]="s.serial">
+            {{ s.serial }} · {{ s.networkName || 'Sin red' }} · {{ s.cropName || 'Sin cultivo' }} · {{ s.countryName || 'Sin país' }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item *ngIf="selectedSensor" lines="none">
+        <ion-label class="meta">
+          <p *ngIf="selectedSensor.deviceName">{{ selectedSensor.deviceName }}</p>
+          <p>
+            Cultivo Visualiti:
+            {{ selectedSensor.cropName || 'No trae cultivo' }}
+          </p>
         </ion-label>
       </ion-item>
 
-      <ion-item class="outlined">
+      <ion-item lines="full">
         <ion-select
-          label="Cultivo"
-          labelPlacement="stacked"
           formControlName="cropId"
+          [label]="needsCrop ? 'Cultivo (obligatorio)' : 'Cultivo (opcional)'"
+          labelPlacement="stacked"
           interface="popover"
-          placeholder="Selecciona el cultivo"
+          placeholder="Seleccione cultivo"
         >
-          <ion-select-option [value]="null">Sin cultivo</ion-select-option>
+          <ion-select-option [value]="null">Sin cambio</ion-select-option>
           <ion-select-option *ngFor="let c of crops" [value]="c.id">
             {{ c.name }}
           </ion-select-option>
         </ion-select>
       </ion-item>
-
-      <ion-item class="outlined">
-        <ion-input
-          label="Finca / parcela"
-          labelPlacement="stacked"
-          formControlName="farm"
-          placeholder="Opcional"
-        ></ion-input>
-      </ion-item>
     </ion-list>
 
-    <ion-list *ngIf="isEdit" lines="none" class="form-list cc-block">
-      <ion-list-header>
-        <ion-label>CC estimada (automática)</ion-label>
-      </ion-list-header>
-      <ion-item class="outlined">
-        <ion-input
-          label="CC estimada (%)"
-          labelPlacement="stacked"
-          [readonly]="true"
-          [value]="estimatedFc != null ? estimatedFc.toFixed(1) : '—'"
-        ></ion-input>
-      </ion-item>
-      <ion-item class="outlined">
-        <ion-input
-          label="Método"
-          labelPlacement="stacked"
-          [readonly]="true"
-          [value]="estimationMethod || '—'"
-        ></ion-input>
-      </ion-item>
-      <ion-item class="outlined">
-        <ion-input
-          label="Fecha de estimación"
-          labelPlacement="stacked"
-          [readonly]="true"
-          [value]="formatEstimationDate(estimationDate)"
-        ></ion-input>
-      </ion-item>
-    </ion-list>
+    <p class="hint" *ngIf="scopeHint">{{ scopeHint }}</p>
+    <p class="hint" *ngIf="!farmers.length && !unrestricted">
+      No hay agricultores de su país para asignar.
+    </p>
+
+    <p class="hint" *ngIf="needsCrop">
+      Esta estación no trae cultivo desde Visualiti. Debe asignarlo aquí.
+    </p>
 
     <div class="actions">
       <ion-button expand="block" type="submit" [disabled]="saving">
-        {{ saving ? 'Guardando…' : 'Guardar relación' }}
-      </ion-button>
-      <ion-button
-        *ngIf="isEdit"
-        expand="block"
-        color="danger"
-        fill="outline"
-        type="button"
-        (click)="confirmClearCrop()"
-      >
-        Quitar cultivo
+        Guardar asignación
       </ion-button>
       <ion-button expand="block" fill="outline" type="button" (click)="goToList()">
         Volver al listado

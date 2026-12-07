@@ -1,0 +1,77 @@
+.page {
+  --background: #f7fafc;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1rem;
+  color: #546e7a;
+}
+
+.state.error {
+  color: #c62828;
+}
+
+.country {
+  padding: 0.75rem 0 0.25rem;
+}
+
+.country > h2,
+.stats > h2 {
+  margin: 0.5rem 1rem;
+  color: #1060c0;
+  font-family: var(--reguemos-font-display);
+  font-size: 1.15rem;
+}
+
+.project h3,
+.stats h3 {
+  margin: 0.35rem 1rem;
+  color: #309020;
+  font-size: 0.95rem;
+}
+
+ion-item h2 {
+  font-weight: 700;
+  color: #1a2a3a;
+}
+
+.inactive {
+  color: #c62828;
+  font-weight: 600;
+}
+
+.stats {
+  padding: 0.5rem 0 1.5rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.25rem 1rem 0.75rem;
+}
+
+.tile {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 0.9rem 0.75rem;
+  box-shadow: 0 1px 4px rgba(16, 96, 192, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.tile strong {
+  color: #1060c0;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.tile span {
+  color: #546e7a;
+  font-size: 0.85rem;
+}

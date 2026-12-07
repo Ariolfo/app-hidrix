@@ -1,0 +1,44 @@
+.data-handling-content {
+  --background: #ffffff;
+}
+
+.data-handling-shell {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 2rem;
+}
+
+.data-handling-panel {
+  padding: 1.25rem;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid #c5d4e4;
+}
+
+.data-handling-panel h1 {
+  margin: 0 0 1rem;
+  color: #1060c0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.data-handling-panel p {
+  margin: 0 0 0.9rem;
+  color: #546e7a;
+  line-height: 1.45;
+  font-size: 0.95rem;
+}
+
+.data-handling-panel p:last-child {
+  margin-bottom: 0;
+}
+
+.data-handling-brand {
+  margin-top: 1.5rem;
+  text-align: center;
+}
+
+.data-handling-brand img {
+  width: min(55vw, 200px);
+  height: auto;
+}

@@ -1,9 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { MenuController, NavController, ToastController, ViewWillEnter } from '@ionic/angular';
+import {
+  AlertController,
+  MenuController,
+  NavController,
+  ToastController,
+  ViewWillEnter,
+} from '@ionic/angular';
 
-import { CatalogSensor } from '../../Shared/Models/catalog';
-import { CatalogSensorService } from '../../Shared/Services/catalog-sensor.service';
+import { FarmerStation, FarmerStationList } from '../../Shared/Models/assignment';
+import { FarmerStationService } from '../../Shared/Services/farmer-station.service';
 
 interface CountryGroup {
   countryName: string;
@@ -12,7 +18,7 @@ interface CountryGroup {
 
 interface NetworkGroup {
   networkName: string;
-  sensors: CatalogSensor[];
+  rows: FarmerStation[];
 }
 
 @Component({
@@ -21,21 +27,56 @@ interface NetworkGroup {
   styleUrls: ['./sensors.page.scss'],
   standalone: false,
 })
-export class SensorsPage implements OnInit, ViewWillEnter {
+export class SensorsPage implements ViewWillEnter {
   loading = true;
   error: string | null = null;
-  groups: CountryGroup[] = [];
+  rows: FarmerStation[] = [];
+  unrestricted = true;
+  isLeader = false;
+  countryNames: string[] = [];
+  networkNames: string[] = [];
 
   constructor(
-    private readonly catalog: CatalogSensorService,
+    private readonly farmerStations: FarmerStationService,
     private readonly menuCtrl: MenuController,
     private readonly navCtrl: NavController,
     private readonly router: Router,
-    private readonly toastCtrl: ToastController
+    private readonly toastCtrl: ToastController,
+    private readonly alertCtrl: AlertController
   ) {}
 
-  async ngOnInit(): Promise<void> {
-    // La carga ocurre en ionViewWillEnter al entrar o volver a la lista.
+  get groups(): CountryGroup[] {
+    const byCountry = new Map<string, Map<string, FarmerStation[]>>();
+    for (const row of this.rows) {
+      const country = row.countryName || 'Sin país';
+      const network = row.networkName || 'Sin red';
+      const networks = byCountry.get(country) ?? new Map<string, FarmerStation[]>();
+      const list = networks.get(network) ?? [];
+      list.push(row);
+      networks.set(network, list);
+      byCountry.set(country, networks);
+    }
+    return [...byCountry.entries()]
+      .sort(([a], [b]) => this.byLabel(a, b))
+      .map(([countryName, networks]) => ({
+        countryName,
+        networks: [...networks.entries()]
+          .sort(([a], [b]) => this.byLabel(a, b))
+          .map(([networkName, list]) => ({ networkName, rows: list })),
+      }));
+  }
+
+  get scopeHint(): string | null {
+    if (this.unrestricted || !this.isLeader) {
+      return null;
+    }
+    const countries = this.countryNames.length
+      ? this.countryNames.join(', ')
+      : 'su país';
+    if (!this.networkNames.length) {
+      return `Puede ver las asignaciones de ${countries}. Su proyecto aún no tiene estaciones, así que todavía no hay una red para asignar.`;
+    }
+    return `Puede asignar agricultores de ${countries} solo en ${this.networkNames.join(', ')}.`;
   }
 
   ionViewWillEnter(): void {
@@ -54,10 +95,15 @@ export class SensorsPage implements OnInit, ViewWillEnter {
     this.loading = true;
     this.error = null;
     try {
-      const sensors = await this.catalog.listSensors();
-      this.groups = this.groupByCountryNetwork(sensors);
+      const data: FarmerStationList = await this.farmerStations.list();
+      this.rows = data.items;
+      this.unrestricted = data.unrestricted;
+      this.isLeader = data.isLeader;
+      this.countryNames = data.countryNames ?? [];
+      this.networkNames = data.networkNames ?? [];
     } catch (e) {
-      this.error = e instanceof Error ? e.message : 'No se pudo cargar el catálogo';
+      this.error =
+        e instanceof Error ? e.message : 'No se pudo cargar asignaciones';
       const toast = await this.toastCtrl.create({
         message: this.error,
         duration: 2500,
@@ -73,54 +119,41 @@ export class SensorsPage implements OnInit, ViewWillEnter {
     void this.router.navigateByUrl('/sensors/new');
   }
 
-  goEdit(sensor: CatalogSensor): void {
-    void this.router.navigateByUrl(`/sensors/${sensor.id}/edit`);
+  async confirmRemove(row: FarmerStation): Promise<void> {
+    const alert = await this.alertCtrl.create({
+      header: 'Quitar asignación',
+      message: `¿Quitar ${row.serial} de ${row.farmerName}?`,
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Quitar',
+          role: 'destructive',
+          handler: () => {
+            void this.remove(row.id);
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 
-  formatFc(value: number | null | undefined): string {
-    if (value == null || Number.isNaN(value)) {
-      return '—';
-    }
-    return value.toFixed(1);
+  private byLabel(a: string, b: string): number {
+    const rank = (value: string) => (value.startsWith('Sin ') ? 1 : 0);
+    const order = rank(a) - rank(b);
+    return order !== 0 ? order : a.localeCompare(b, 'es');
   }
 
-  formatEstimationDate(iso: string | null | undefined): string {
-    if (!iso) {
-      return '—';
+  private async remove(id: number): Promise<void> {
+    try {
+      await this.farmerStations.unassign(id);
+      await this.load();
+    } catch (e) {
+      const toast = await this.toastCtrl.create({
+        message: e instanceof Error ? e.message : 'No se pudo quitar',
+        duration: 2500,
+        color: 'danger',
+      });
+      await toast.present();
     }
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) {
-      return '—';
-    }
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    const hh = String(d.getHours()).padStart(2, '0');
-    const min = String(d.getMinutes()).padStart(2, '0');
-    return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
-  }
-
-  private groupByCountryNetwork(sensors: CatalogSensor[]): CountryGroup[] {
-    const byCountry = new Map<string, Map<string, CatalogSensor[]>>();
-    for (const s of sensors) {
-      const country = s.countryName || 'Sin país';
-      const network = s.networkName || 'Sin red';
-      if (!byCountry.has(country)) {
-        byCountry.set(country, new Map());
-      }
-      const nets = byCountry.get(country)!;
-      if (!nets.has(network)) {
-        nets.set(network, []);
-      }
-      nets.get(network)!.push(s);
-    }
-
-    return [...byCountry.entries()].map(([countryName, nets]) => ({
-      countryName,
-      networks: [...nets.entries()].map(([networkName, list]) => ({
-        networkName,
-        sensors: list,
-      })),
-    }));
   }
 }

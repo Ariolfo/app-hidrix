@@ -1,0 +1,85 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="openMenu()" aria-label="Menú">
+        <ion-icon slot="icon-only" name="menu-outline"></ion-icon>
+      </ion-button>
+      <ion-button (click)="goHome()" aria-label="Inicio" color="primary">
+        <ion-icon slot="icon-only" name="home-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Gestión usuarios agricultores</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div *ngIf="loading" class="state">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando agricultores…</p>
+  </div>
+
+  <div *ngIf="!loading && error" class="state error">
+    <p>{{ error }}</p>
+    <ion-button fill="outline" (click)="load()">Reintentar</ion-button>
+  </div>
+
+  <ng-container *ngIf="!loading && !error && directory as dir">
+    <section *ngFor="let country of dir.countries" class="country">
+      <h2>{{ country.countryName }}</h2>
+      <section *ngFor="let project of country.projects" class="project">
+        <h3>{{ project.projectName }}</h3>
+        <ion-list lines="full">
+          <ion-item *ngFor="let farmer of project.farmers">
+            <ion-label>
+              <h2>{{ farmer.name }}</h2>
+              <p>{{ farmer.email }}</p>
+              <p [class.inactive]="!farmer.active">
+                {{ farmer.active ? 'Activo' : 'Inactivo' }}
+              </p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </section>
+    </section>
+
+    <div *ngIf="!dir.countries.length" class="state">
+      <p>No hay agricultores registrados.</p>
+    </div>
+
+    <section class="stats">
+      <h2>Estadísticas</h2>
+      <div class="tiles">
+        <article class="tile">
+          <strong>{{ dir.stats.total }}</strong>
+          <span>Agricultores</span>
+        </article>
+        <article class="tile">
+          <strong>{{ dir.stats.active }}</strong>
+          <span>Activos</span>
+        </article>
+        <article class="tile">
+          <strong>{{ dir.stats.withProject }}</strong>
+          <span>Con proyecto</span>
+        </article>
+        <article class="tile">
+          <strong>{{ dir.stats.withoutProject }}</strong>
+          <span>Sin proyecto</span>
+        </article>
+      </div>
+      <h3>Por país</h3>
+      <div class="tiles">
+        <article class="tile" *ngFor="let tile of dir.stats.byCountry">
+          <strong>{{ tile.count }}</strong>
+          <span>{{ tile.label }}</span>
+        </article>
+      </div>
+      <h3>Por proyecto</h3>
+      <div class="tiles">
+        <article class="tile" *ngFor="let tile of dir.stats.byProject">
+          <strong>{{ tile.count }}</strong>
+          <span>{{ tile.label }}</span>
+        </article>
+      </div>
+    </section>
+  </ng-container>
+</ion-content>

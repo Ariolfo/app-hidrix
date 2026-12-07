@@ -25,6 +25,7 @@ export class LoginPage {
     this.form = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(1)]],
+      dataHandlingAccepted: [false, Validators.requiredTrue],
     });
   }
 
@@ -32,7 +33,11 @@ export class LoginPage {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       const emailCtrl = this.form.get('email');
-      if (emailCtrl?.hasError('email')) {
+      if (this.form.get('dataHandlingAccepted')?.invalid) {
+        await this.showToast(
+          'Debes autorizar el tratamiento de datos para continuar.'
+        );
+      } else if (emailCtrl?.hasError('email')) {
         await this.showToast(
           'Use su correo electrónico completo (ej. nombre@empresa.com), no el usuario.'
         );
