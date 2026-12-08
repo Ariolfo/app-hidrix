@@ -5,6 +5,7 @@ import { RouterModule, Routes } from '@angular/router';
 
 import { PrivacyPolicyLinkModule } from '../../Shared/Components/privacy-policy-link/privacy-policy-link.module';
 import { DataHandlingPage } from './data-handling.page';
+import { HomeRefreshModule } from '../../Shared/Components/home-refresh/home-refresh.module';
 
 const routes: Routes = [{ path: '', component: DataHandlingPage }];
 
@@ -12,6 +13,7 @@ const routes: Routes = [{ path: '', component: DataHandlingPage }];
   imports: [
     CommonModule,
     IonicModule,
+    HomeRefreshModule,
     PrivacyPolicyLinkModule,
     RouterModule.forChild(routes),
   ],

@@ -93,6 +93,9 @@ export class CountryHistorySyncService {
         if (!sensor?.id) {
           continue;
         }
+        if (sensor.canConsult === false) {
+          continue;
+        }
         if (
           !sensorBelongsToUserCountry(
             {

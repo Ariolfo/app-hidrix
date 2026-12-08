@@ -29,3 +29,13 @@ export interface UserLocation {
   departmentName: string | null;
   cityName: string | null;
 }
+
+/** Sugerencia de ubicación para el registro. */
+export interface GeoPlaceSuggestion {
+  countryId: number | null;
+  countryName: string | null;
+  departmentId: number | null;
+  departmentName: string | null;
+  cityId: number | null;
+  cityName: string | null;
+}

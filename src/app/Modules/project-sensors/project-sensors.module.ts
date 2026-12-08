@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 import { RouterModule, Routes } from '@angular/router';
 
 import { ProjectSensorsPage } from './project-sensors.page';
+import { HomeRefreshModule } from '../../Shared/Components/home-refresh/home-refresh.module';
 
 const routes: Routes = [{ path: '', component: ProjectSensorsPage }];
 
@@ -14,6 +15,7 @@ const routes: Routes = [{ path: '', component: ProjectSensorsPage }];
     FormsModule,
     ReactiveFormsModule,
     IonicModule,
+    HomeRefreshModule,
     RouterModule.forChild(routes),
   ],
   declarations: [ProjectSensorsPage],

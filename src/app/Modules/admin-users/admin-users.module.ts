@@ -7,6 +7,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { AdminUserCreatePage } from './admin-user-create.page';
 import { AdminUsersPage } from './admin-users.page';
 import { FarmerUsersPage } from './farmer-users.page';
+import { HomeRefreshModule } from '../../Shared/Components/home-refresh/home-refresh.module';
 
 const routes: Routes = [
   { path: '', component: AdminUsersPage },
@@ -20,6 +21,7 @@ const routes: Routes = [
     CommonModule,
     ReactiveFormsModule,
     IonicModule,
+    HomeRefreshModule,
     RouterModule.forChild(routes),
   ],
   declarations: [AdminUsersPage, AdminUserCreatePage, FarmerUsersPage],

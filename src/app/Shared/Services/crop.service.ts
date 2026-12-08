@@ -10,7 +10,7 @@ import { AuthService } from './auth.service';
 const CROPS_CACHE_KEY = 'reguemos_crops_catalog_v1';
 
 /**
- * Catálogo de cultivos desde la API (tabla HidrtbCultivo).
+ * Catálogo de cultivos desde la API (tabla RegutbCultivo).
  * Con respaldo en Preferences para la calculadora offline.
  */
 @Injectable({ providedIn: 'root' })

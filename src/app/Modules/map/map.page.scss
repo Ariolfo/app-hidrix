@@ -132,9 +132,11 @@
 }
 
 .module-card.locked {
-  background: #78909c;
+  background: #90a4ae;
   box-shadow: none;
-  opacity: 0.92;
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.35);
 }
 
 .module-line {

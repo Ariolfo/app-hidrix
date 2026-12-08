@@ -25,7 +25,8 @@ export class StationService {
     lng: number,
     radius: number = environment.defaultRadiusKm,
     includeSensors = true,
-    all = false
+    all = false,
+    refresh = false
   ): Promise<Station[]> {
     const token = await this.auth.getAccessToken();
     return firstValueFrom(
@@ -37,6 +38,7 @@ export class StationService {
           radius,
           includeSensors,
           all,
+          refresh,
         },
       })
     );

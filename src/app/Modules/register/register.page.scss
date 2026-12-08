@@ -93,8 +93,14 @@
 }
 
 .hint {
-  margin: 0 4px 8px;
+  margin: -0.35rem 4px 0.75rem;
   color: #546e7a;
+  font-size: 0.85rem;
+}
+
+.field-error {
+  margin: -0.35rem 4px 0.75rem;
+  color: #c62828;
   font-size: 0.85rem;
 }
 

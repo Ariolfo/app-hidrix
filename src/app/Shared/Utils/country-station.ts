@@ -1,6 +1,6 @@
 import { Sensor } from '../Models/sensor';
 
-/** Mapa país (HidrtbPais) → zona IANA, alineado con el backend. */
+/** Mapa país (RegutbPais) → zona IANA, alineado con el backend. */
 export const TIME_ZONE_BY_COUNTRY_ID: Readonly<Record<number, string>> = {
   170: 'America/Bogota',
   218: 'America/Guayaquil',

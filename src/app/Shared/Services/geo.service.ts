@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom } from 'rxjs';
 
-import { GeoCity, GeoCountry, GeoDepartment } from '../Models/geo';
+import { GeoCity, GeoCountry, GeoDepartment, GeoPlaceSuggestion } from '../Models/geo';
 import { ApiService } from './api.service';
 
 const COUNTRIES_KEY = 'reguemos_geo_countries_v1';
@@ -78,6 +78,19 @@ export class GeoService {
         return disk;
       }
       throw err;
+    }
+  }
+
+  /**
+   * Sugiere país, departamento y municipio desde el GPS.
+   */
+  async suggestPlace(lat: number, lng: number): Promise<GeoPlaceSuggestion | null> {
+    try {
+      return await firstValueFrom(
+        this.api.get<GeoPlaceSuggestion>('/geo/locate', { params: { lat, lng } })
+      );
+    } catch {
+      return null;
     }
   }
 

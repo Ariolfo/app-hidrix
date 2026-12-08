@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
 
@@ -23,7 +23,7 @@ export class LoginPage {
     private readonly toastCtrl: ToastController
   ) {
     this.form = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
+      email: ['', [Validators.required, Validators.maxLength(256), LoginPage.emailOrUserName]],
       password: ['', [Validators.required, Validators.minLength(1)]],
       dataHandlingAccepted: [false, Validators.requiredTrue],
     });
@@ -37,14 +37,14 @@ export class LoginPage {
         await this.showToast(
           'Debes autorizar el tratamiento de datos para continuar.'
         );
-      } else if (emailCtrl?.hasError('email')) {
-        await this.showToast(
-          'Use su correo electrónico completo (ej. nombre@empresa.com), no el usuario.'
-        );
       } else if (emailCtrl?.hasError('required')) {
-        await this.showToast('Ingrese su correo electrónico.');
+        await this.showToast('Ingrese su correo o usuario.');
+      } else if (emailCtrl?.invalid) {
+        await this.showToast(
+          'Ingrese un correo válido o un usuario de letras y números.'
+        );
       } else {
-        await this.showToast('Complete correo y contraseña.');
+        await this.showToast('Complete correo o usuario y contraseña.');
       }
       return;
     }
@@ -58,7 +58,7 @@ export class LoginPage {
       await this.router.navigateByUrl('/map', { replaceUrl: true });
     } catch (e) {
       await this.showToast(
-        e instanceof Error ? e.message : 'Correo o contraseña incorrectos'
+        e instanceof Error ? e.message : 'Correo, usuario o contraseña incorrectos'
       );
     } finally {
       this.submitting = false;
@@ -77,5 +77,16 @@ export class LoginPage {
       position: 'bottom',
     });
     await toast.present();
+  }
+
+  private static emailOrUserName(control: AbstractControl): ValidationErrors | null {
+    const value = String(control.value ?? '').trim();
+    if (!value) {
+      return null;
+    }
+    if (value.includes('@')) {
+      return Validators.email(control);
+    }
+    return /^[a-z0-9]{3,32}$/i.test(value) ? null : { userName: true };
   }
 }

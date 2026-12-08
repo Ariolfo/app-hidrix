@@ -21,6 +21,7 @@ export interface RegisterRequest {
   department: string;
   city: string;
   projectId: number;
+  userName: string;
   deviceId?: string;
   platform: string;
 }
