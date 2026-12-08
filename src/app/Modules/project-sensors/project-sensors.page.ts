@@ -8,9 +8,15 @@ import {
 } from '../../Shared/Models/assignment';
 import { ProjectService } from '../../Shared/Services/project.service';
 
+interface ProjectBucket {
+  projectId: number;
+  projectName: string;
+  stations: ProjectStation[];
+}
+
 interface CountryBucket {
   countryName: string;
-  stations: ProjectStation[];
+  projects: ProjectBucket[];
 }
 
 @Component({
@@ -24,8 +30,8 @@ export class ProjectSensorsPage implements ViewWillEnter {
   error: string | null = null;
 
   projects: Project[] = [];
-  groups: ProjectStationGroup[] = [];
-  unassignedByCountry: CountryBucket[] = [];
+  assignedByCountry: CountryBucket[] = [];
+  unassignedByCountry: { countryName: string; stations: ProjectStation[] }[] = [];
   selectedProjectId: number | null = null;
 
   constructor(
@@ -60,11 +66,8 @@ export class ProjectSensorsPage implements ViewWillEnter {
         this.projectsApi.overview(),
       ]);
       this.projects = projects.filter((p) => p.active);
-      this.groups = overview.projects.map((g) => ({
-        ...g,
-        stations: [...g.stations].sort(this.byCountryThenSerial),
-      }));
-      this.unassignedByCountry = this.groupByCountry(overview.unassigned);
+      this.assignedByCountry = this.groupAssigned(overview.projects);
+      this.unassignedByCountry = this.groupUnassigned(overview.unassigned);
       if (
         this.selectedProjectId == null ||
         !this.projects.some((p) => p.id === this.selectedProjectId)
@@ -88,7 +91,7 @@ export class ProjectSensorsPage implements ViewWillEnter {
     try {
       await this.projectsApi.assignStation(this.selectedProjectId, station.serial);
       await this.toast(
-        `${station.serial} asignada a ${this.selectedProject?.name ?? 'proyecto'}`,
+        `${station.serial} asignado a ${this.selectedProject?.name ?? 'proyecto'}`,
         'success'
       );
       await this.load();
@@ -103,18 +106,16 @@ export class ProjectSensorsPage implements ViewWillEnter {
     }
     try {
       await this.projectsApi.unassignStation(station.projectId, station.serial);
-      await this.toast(`${station.serial} retirada del proyecto`, 'success');
+      await this.toast(`${station.serial} retirado del proyecto`, 'success');
       await this.load();
     } catch (e) {
       await this.toast(e instanceof Error ? e.message : 'No se pudo retirar', 'danger');
     }
   }
 
-  stationsByCountry(stations: ProjectStation[]): CountryBucket[] {
-    return this.groupByCountry(stations);
-  }
-
-  private groupByCountry(stations: ProjectStation[]): CountryBucket[] {
+  private groupUnassigned(
+    stations: ProjectStation[]
+  ): { countryName: string; stations: ProjectStation[] }[] {
     const map = new Map<string, ProjectStation[]>();
     for (const station of stations) {
       const key = station.countryName || 'Sin país';
@@ -123,20 +124,51 @@ export class ProjectSensorsPage implements ViewWillEnter {
       map.set(key, list);
     }
     return [...map.entries()]
-      .sort(([a], [b]) => a.localeCompare(b, 'es'))
+      .sort(([a], [b]) => this.byLabel(a, b))
       .map(([countryName, list]) => ({
         countryName,
-        stations: list.sort(this.byCountryThenSerial),
+        stations: list.sort(this.bySerial),
       }));
   }
 
-  private byCountryThenSerial = (a: ProjectStation, b: ProjectStation): number => {
-    const country = (a.countryName || '').localeCompare(b.countryName || '', 'es');
-    if (country !== 0) {
-      return country;
+  private groupAssigned(groups: ProjectStationGroup[]): CountryBucket[] {
+    const byCountry = new Map<string, Map<number, ProjectBucket>>();
+    for (const group of groups) {
+      const country =
+        group.countryName ||
+        group.stations[0]?.countryName ||
+        'Sin país';
+      const projects = byCountry.get(country) ?? new Map<number, ProjectBucket>();
+      const existing = projects.get(group.projectId);
+      const stations = [...(existing?.stations ?? []), ...group.stations].sort(
+        this.bySerial
+      );
+      projects.set(group.projectId, {
+        projectId: group.projectId,
+        projectName: group.projectName,
+        stations,
+      });
+      byCountry.set(country, projects);
     }
-    return a.serial.localeCompare(b.serial, 'es');
-  };
+
+    return [...byCountry.entries()]
+      .sort(([a], [b]) => this.byLabel(a, b))
+      .map(([countryName, projects]) => ({
+        countryName,
+        projects: [...projects.values()].sort((a, b) =>
+          this.byLabel(a.projectName, b.projectName)
+        ),
+      }));
+  }
+
+  private byLabel(a: string, b: string): number {
+    const rank = (value: string) => (value.startsWith('Sin ') ? 1 : 0);
+    const order = rank(a) - rank(b);
+    return order !== 0 ? order : a.localeCompare(b, 'es');
+  }
+
+  private bySerial = (a: ProjectStation, b: ProjectStation): number =>
+    a.serial.localeCompare(b.serial, 'es');
 
   private async toast(
     message: string,

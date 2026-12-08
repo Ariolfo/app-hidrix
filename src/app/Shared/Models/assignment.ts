@@ -28,7 +28,7 @@ export interface UpsertProjectPayload {
   countryId: number;
 }
 
-/** Estación Visualiti con proyecto (o sin asignar). */
+/** Sensor lógico Visualiti (M###-n) con proyecto (o sin asignar). */
 export interface ProjectStation {
   serial: string;
   deviceName?: string | null;
@@ -41,6 +41,7 @@ export interface ProjectStation {
 export interface ProjectStationGroup {
   projectId: number;
   projectName: string;
+  countryName?: string | null;
   stations: ProjectStation[];
 }
 
@@ -59,19 +60,21 @@ export interface FarmerUser {
   countryName?: string | null;
 }
 
+/** Sensor lógico (M###-n) que se puede asignar. */
 export interface AssignableStation {
   serial: string;
   deviceName?: string | null;
   cropName?: string | null;
   countryName?: string | null;
-  networkName: string;
+  projectId?: number | null;
+  projectName?: string | null;
 }
 
 export interface FarmerAssignOptions {
   unrestricted: boolean;
   isLeader: boolean;
   countryNames: string[];
-  networkNames: string[];
+  projectNames: string[];
   farmers: FarmerUser[];
   stations: AssignableStation[];
 }
@@ -80,11 +83,11 @@ export interface FarmerStationList {
   unrestricted: boolean;
   isLeader: boolean;
   countryNames: string[];
-  networkNames: string[];
+  projectNames: string[];
   items: FarmerStation[];
 }
 
-/** Asignación estación → agricultor. */
+/** Asignación sensor lógico → agricultor. */
 export interface FarmerStation {
   id: number;
   farmerId: string;
@@ -97,7 +100,8 @@ export interface FarmerStation {
   cropId?: number | null;
   cropName?: string | null;
   countryName?: string | null;
-  networkName?: string | null;
+  projectId?: number | null;
+  projectName?: string | null;
   canManage: boolean;
 }
 

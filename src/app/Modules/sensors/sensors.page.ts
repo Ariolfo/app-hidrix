@@ -13,11 +13,11 @@ import { FarmerStationService } from '../../Shared/Services/farmer-station.servi
 
 interface CountryGroup {
   countryName: string;
-  networks: NetworkGroup[];
+  projects: ProjectGroup[];
 }
 
-interface NetworkGroup {
-  networkName: string;
+interface ProjectGroup {
+  projectName: string;
   rows: FarmerStation[];
 }
 
@@ -34,7 +34,7 @@ export class SensorsPage implements ViewWillEnter {
   unrestricted = true;
   isLeader = false;
   countryNames: string[] = [];
-  networkNames: string[] = [];
+  projectNames: string[] = [];
 
   constructor(
     private readonly farmerStations: FarmerStationService,
@@ -49,20 +49,20 @@ export class SensorsPage implements ViewWillEnter {
     const byCountry = new Map<string, Map<string, FarmerStation[]>>();
     for (const row of this.rows) {
       const country = row.countryName || 'Sin país';
-      const network = row.networkName || 'Sin red';
-      const networks = byCountry.get(country) ?? new Map<string, FarmerStation[]>();
-      const list = networks.get(network) ?? [];
+      const project = row.projectName || 'Sin proyecto';
+      const projects = byCountry.get(country) ?? new Map<string, FarmerStation[]>();
+      const list = projects.get(project) ?? [];
       list.push(row);
-      networks.set(network, list);
-      byCountry.set(country, networks);
+      projects.set(project, list);
+      byCountry.set(country, projects);
     }
     return [...byCountry.entries()]
       .sort(([a], [b]) => this.byLabel(a, b))
-      .map(([countryName, networks]) => ({
+      .map(([countryName, projects]) => ({
         countryName,
-        networks: [...networks.entries()]
+        projects: [...projects.entries()]
           .sort(([a], [b]) => this.byLabel(a, b))
-          .map(([networkName, list]) => ({ networkName, rows: list })),
+          .map(([projectName, list]) => ({ projectName, rows: list })),
       }));
   }
 
@@ -73,10 +73,10 @@ export class SensorsPage implements ViewWillEnter {
     const countries = this.countryNames.length
       ? this.countryNames.join(', ')
       : 'su país';
-    if (!this.networkNames.length) {
-      return `Puede ver las asignaciones de ${countries}. Su proyecto aún no tiene estaciones, así que todavía no hay una red para asignar.`;
+    if (!this.projectNames.length) {
+      return `Puede ver las asignaciones de ${countries}. Su proyecto aún no tiene estaciones.`;
     }
-    return `Puede asignar agricultores de ${countries} solo en ${this.networkNames.join(', ')}.`;
+    return `Puede asignar agricultores de ${countries} en ${this.projectNames.join(', ')}.`;
   }
 
   ionViewWillEnter(): void {
@@ -100,7 +100,7 @@ export class SensorsPage implements ViewWillEnter {
       this.unrestricted = data.unrestricted;
       this.isLeader = data.isLeader;
       this.countryNames = data.countryNames ?? [];
-      this.networkNames = data.networkNames ?? [];
+      this.projectNames = data.projectNames ?? [];
     } catch (e) {
       this.error =
         e instanceof Error ? e.message : 'No se pudo cargar asignaciones';

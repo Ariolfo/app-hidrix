@@ -18,7 +18,7 @@
 <ion-content class="page">
   <div *ngIf="loading" class="state">
     <ion-spinner name="crescent" color="primary"></ion-spinner>
-    <p>Cargando estaciones Visualiti…</p>
+    <p>Cargando sensores Visualiti…</p>
   </div>
 
   <div *ngIf="!loading && error" class="state error">
@@ -30,7 +30,7 @@
     <section class="block">
       <h2>Proyecto</h2>
       <p class="hint">
-        Elija un proyecto ya creado. Las estaciones se agrupan por país.
+        Elija un proyecto. Los sensores se listan por país y luego por proyecto (M317-1, M317-2, …).
       </p>
       <ion-item lines="full" *ngIf="projects.length">
         <ion-select
@@ -51,7 +51,7 @@
     </section>
 
     <section class="block">
-      <h2>Estaciones sin asignar</h2>
+      <h2>Sensores sin asignar</h2>
       <ng-container *ngFor="let bucket of unassignedByCountry">
         <ion-list-header>
           <ion-label>{{ bucket.countryName }} ({{ bucket.stations.length }})</ion-label>
@@ -75,20 +75,22 @@
         </ion-list>
       </ng-container>
       <div *ngIf="!unassignedByCountry.length" class="state compact">
-        <p>No hay estaciones sin asignar.</p>
+        <p>No hay sensores sin asignar.</p>
       </div>
     </section>
 
     <section class="block bottom">
-      <h2>Por proyecto</h2>
-      <ng-container *ngFor="let g of groups">
+      <h2>Por país y proyecto</h2>
+      <ng-container *ngFor="let country of assignedByCountry">
         <ion-list-header>
-          <ion-label>{{ g.projectName }} ({{ g.stations.length }})</ion-label>
+          <ion-label>{{ country.countryName }}</ion-label>
         </ion-list-header>
-        <ng-container *ngFor="let bucket of stationsByCountry(g.stations)">
-          <p class="hint country">{{ bucket.countryName }}</p>
+        <ng-container *ngFor="let project of country.projects">
+          <ion-item-divider>
+            <ion-label>{{ project.projectName }} ({{ project.stations.length }})</ion-label>
+          </ion-item-divider>
           <ion-list>
-            <ion-item *ngFor="let s of bucket.stations" lines="full">
+            <ion-item *ngFor="let s of project.stations" lines="full">
               <ion-label>
                 <h2>{{ s.serial }} · {{ s.cropName || 'Sin cultivo' }} · {{ s.countryName || 'Sin país' }}</h2>
                 <p *ngIf="s.deviceName">{{ s.deviceName }}</p>
@@ -103,13 +105,13 @@
                 Quitar
               </ion-button>
             </ion-item>
+            <ion-item *ngIf="!project.stations.length" lines="none">
+              <ion-label color="medium">Sin sensores</ion-label>
+            </ion-item>
           </ion-list>
         </ng-container>
-        <ion-item *ngIf="!g.stations.length" lines="none">
-          <ion-label color="medium">Sin estaciones</ion-label>
-        </ion-item>
       </ng-container>
-      <div *ngIf="!groups.length" class="state compact">
+      <div *ngIf="!assignedByCountry.length" class="state compact">
         <p>No hay proyectos activos.</p>
       </div>
     </section>

@@ -23,7 +23,7 @@ export class SensorCropPage implements OnInit {
   selectedSensor: AssignableStation | null = null;
   unrestricted = true;
   countryNames: string[] = [];
-  networkNames: string[] = [];
+  projectNames: string[] = [];
 
   readonly form = this.fb.group({
     farmerId: ['', Validators.required],
@@ -41,7 +41,7 @@ export class SensorCropPage implements OnInit {
   ) {}
 
   get pageTitle(): string {
-    return 'Asignar estación a agricultor';
+    return 'Asignar sensor a agricultor';
   }
 
   get scopeHint(): string | null {
@@ -51,10 +51,10 @@ export class SensorCropPage implements OnInit {
     const countries = this.countryNames.length
       ? this.countryNames.join(', ')
       : 'su país';
-    if (!this.networkNames.length) {
-      return 'Su proyecto aún no tiene estaciones en una red. Asigne estaciones al proyecto para poder elegirlas aquí.';
+    if (!this.projectNames.length) {
+      return 'Su proyecto aún no tiene estaciones. Asigne estaciones al proyecto para poder elegir sensores aquí.';
     }
-    return `Solo agricultores de ${countries} y estaciones de ${this.networkNames.join(', ')}.`;
+    return `Solo agricultores de ${countries} y sensores de ${this.projectNames.join(', ')}.`;
   }
 
   get needsCrop(): boolean {
@@ -111,7 +111,7 @@ export class SensorCropPage implements OnInit {
             ? Number(v.cropId)
             : null,
       });
-      await this.toast('Estación asignada al agricultor', 'success');
+      await this.toast('Sensor asignado al agricultor', 'success');
       await this.router.navigateByUrl('/sensors', { replaceUrl: true });
     } catch (e) {
       await this.toast(
@@ -135,7 +135,7 @@ export class SensorCropPage implements OnInit {
       this.crops = crops;
       this.unrestricted = options.unrestricted;
       this.countryNames = options.countryNames ?? [];
-      this.networkNames = options.networkNames ?? [];
+      this.projectNames = options.projectNames ?? [];
     } catch (e) {
       await this.toast(
         e instanceof Error ? e.message : 'No se pudieron cargar opciones',

@@ -35,13 +35,13 @@
       <ion-item lines="full">
         <ion-select
           formControlName="serial"
-          label="Estación"
+          label="Sensor"
           labelPlacement="stacked"
           interface="popover"
-          placeholder="Serial Visualiti"
+          placeholder="Sensor lógico Visualiti"
         >
           <ion-select-option *ngFor="let s of sensors" [value]="s.serial">
-            {{ s.serial }} · {{ s.networkName || 'Sin red' }} · {{ s.cropName || 'Sin cultivo' }} · {{ s.countryName || 'Sin país' }}
+            {{ s.serial }} · {{ s.projectName || 'Sin proyecto' }} · {{ s.cropName || 'Sin cultivo' }} · {{ s.countryName || 'Sin país' }}
           </ion-select-option>
         </ion-select>
       </ion-item>

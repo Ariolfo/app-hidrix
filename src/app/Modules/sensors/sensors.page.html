@@ -8,7 +8,7 @@
     </ion-buttons>
     <ion-title>Sensores · agricultor</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="goCreate()" aria-label="Asignar estación">
+      <ion-button (click)="goCreate()" aria-label="Asignar sensor">
         <ion-icon slot="icon-only" name="add-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -29,7 +29,7 @@
   <ng-container *ngIf="!loading && !error">
     <div class="actions">
       <ion-button expand="block" (click)="goCreate()">
-        Asignar estación a agricultor
+        Asignar sensor a agricultor
       </ion-button>
       <p class="hint" *ngIf="scopeHint">{{ scopeHint }}</p>
     </div>
@@ -38,12 +38,12 @@
       <ion-list-header>
         <ion-label>{{ country.countryName }}</ion-label>
       </ion-list-header>
-      <ng-container *ngFor="let network of country.networks">
+      <ng-container *ngFor="let project of country.projects">
         <ion-item-divider>
-          <ion-label>{{ network.networkName }} ({{ network.rows.length }})</ion-label>
+          <ion-label>{{ project.projectName }} ({{ project.rows.length }})</ion-label>
         </ion-item-divider>
         <ion-list>
-          <ion-item *ngFor="let row of network.rows" lines="full">
+          <ion-item *ngFor="let row of project.rows" lines="full">
             <ion-label>
               <h2>{{ row.farmerName }}</h2>
               <p>{{ row.farmerEmail }}</p>
@@ -68,7 +68,7 @@
     </ng-container>
 
     <div *ngIf="!rows.length" class="state">
-      <p>Aún no hay estaciones asignadas a agricultores.</p>
+      <p>Aún no hay sensores asignados a agricultores.</p>
     </div>
   </ng-container>
 </ion-content>
