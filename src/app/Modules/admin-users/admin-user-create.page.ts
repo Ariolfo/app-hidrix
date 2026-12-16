@@ -9,12 +9,14 @@ import {
 } from '@ionic/angular';
 
 import { GeoCity, GeoCountry, GeoDepartment } from '../../Shared/Models/geo';
+import { Project } from '../../Shared/Models/assignment';
 import { AuthService } from '../../Shared/Services/auth.service';
 import {
   AdminUser,
   AdminUsersService,
 } from '../../Shared/Services/admin-users.service';
 import { GeoService } from '../../Shared/Services/geo.service';
+import { ProjectService } from '../../Shared/Services/project.service';
 
 @Component({
   selector: 'app-admin-user-create',
@@ -34,6 +36,7 @@ export class AdminUserCreatePage implements OnInit {
   countries: GeoCountry[] = [];
   departments: GeoDepartment[] = [];
   cities: GeoCity[] = [];
+  projects: Project[] = [];
   catalogLoading = true;
   catalogError: string | null = null;
 
@@ -42,6 +45,7 @@ export class AdminUserCreatePage implements OnInit {
     private readonly adminUsers: AdminUsersService,
     private readonly auth: AuthService,
     private readonly geo: GeoService,
+    private readonly projectsApi: ProjectService,
     private readonly route: ActivatedRoute,
     private readonly menuCtrl: MenuController,
     private readonly navCtrl: NavController,
@@ -56,6 +60,8 @@ export class AdminUserCreatePage implements OnInit {
       countryId: [null as number | null, Validators.required],
       departmentId: [null as number | null, Validators.required],
       cityId: [null as number | null, Validators.required],
+      projectId: [null as number | null, Validators.required],
+      projectLeader: [false],
     });
   }
 
@@ -71,10 +77,33 @@ export class AdminUserCreatePage implements OnInit {
     return !!this.editId && this.editId === this.currentUserId;
   }
 
+  get leaderBlocked(): boolean {
+    const project = this.selectedProject();
+    if (!project?.leaderEmail) {
+      return false;
+    }
+    const email = (
+      (this.form.getRawValue().email as string) ||
+      this.admin?.email ||
+      ''
+    )
+      .trim()
+      .toLowerCase();
+    return project.leaderEmail.trim().toLowerCase() !== email;
+  }
+
+  get leaderHint(): string {
+    const project = this.selectedProject();
+    if (!project?.leaderName) {
+      return 'Solo puede haber un líder por proyecto.';
+    }
+    return `Este proyecto ya tiene líder: ${project.leaderName}.`;
+  }
+
   async ngOnInit(): Promise<void> {
     const user = await this.auth.getUser();
     this.currentUserId = user?.id ?? null;
-    await this.loadCountries();
+    await Promise.all([this.loadCountries(), this.loadProjects()]);
     this.route.paramMap.subscribe((params) => {
       void this.loadFromRoute(params.get('id'));
     });
@@ -165,10 +194,12 @@ export class AdminUserCreatePage implements OnInit {
     this.submitting = true;
     try {
       if (this.isEdit && this.editId) {
-        await this.adminUsers.update(
-          this.editId,
-          (this.form.value.name as string).trim()
-        );
+        const raw = this.form.getRawValue();
+        await this.adminUsers.update(this.editId, {
+          name: (raw.name as string).trim(),
+          projectId: raw.projectId ? Number(raw.projectId) : null,
+          projectLeader: !!raw.projectLeader && !this.leaderBlocked,
+        });
         await this.toast('Admin actualizado', 'success');
         await this.loadAdmin(this.editId);
       } else {
@@ -184,13 +215,20 @@ export class AdminUserCreatePage implements OnInit {
           return;
         }
 
+        const raw = this.form.getRawValue();
+        if (!raw.projectId) {
+          await this.toast('Selecciona un proyecto.', 'warning');
+          return;
+        }
         const created = await this.adminUsers.create({
-          name: (this.form.value.name as string).trim(),
-          email: (this.form.value.email as string).trim(),
-          password: this.form.value.password as string,
+          name: (raw.name as string).trim(),
+          email: (raw.email as string).trim(),
+          password: raw.password as string,
           country: country.name,
           department: department.name,
           city: city.name,
+          projectId: Number(raw.projectId),
+          projectLeader: !!raw.projectLeader && !this.leaderBlocked,
         });
         await this.toast('Admin creado', 'success');
         await this.router.navigateByUrl(`/admin-users/${created.id}/edit`, {
@@ -276,6 +314,8 @@ export class AdminUserCreatePage implements OnInit {
         countryId: null,
         departmentId: null,
         cityId: null,
+        projectId: null,
+        projectLeader: false,
       });
       this.form.get('email')?.enable();
       this.form.get('password')?.setValidators([
@@ -285,10 +325,13 @@ export class AdminUserCreatePage implements OnInit {
       this.form.get('countryId')?.setValidators([Validators.required]);
       this.form.get('departmentId')?.setValidators([Validators.required]);
       this.form.get('cityId')?.setValidators([Validators.required]);
+      this.form.get('projectId')?.setValidators([Validators.required]);
       this.form.get('password')?.updateValueAndValidity();
       this.form.get('countryId')?.updateValueAndValidity();
       this.form.get('departmentId')?.updateValueAndValidity();
       this.form.get('cityId')?.updateValueAndValidity();
+      this.form.get('projectId')?.updateValueAndValidity();
+      this.form.get('projectLeader')?.enable({ emitEvent: false });
       if (this.countries.length) {
         const colombia = this.countries.find((c) =>
           c.name.toLowerCase().includes('colombia')
@@ -318,11 +361,21 @@ export class AdminUserCreatePage implements OnInit {
     this.loading = true;
     try {
       this.admin = await this.adminUsers.getById(id);
+      const projectRequired = !this.admin.isSuperUser;
+      if (projectRequired) {
+        this.form.get('projectId')?.setValidators([Validators.required]);
+      } else {
+        this.form.get('projectId')?.clearValidators();
+      }
+      this.form.get('projectId')?.updateValueAndValidity();
       this.form.patchValue({
         name: this.admin.name,
         email: this.admin.email,
         password: '',
+        projectId: this.admin.projectId ?? null,
+        projectLeader: !!this.admin.isProjectLeader,
       });
+      this.syncLeaderControl();
     } catch (e) {
       await this.toast(
         e instanceof Error ? e.message : 'No se pudo cargar el admin',
@@ -365,6 +418,38 @@ export class AdminUserCreatePage implements OnInit {
         'danger'
       );
     }
+  }
+
+  onProjectChange(): void {
+    this.syncLeaderControl();
+  }
+
+  private selectedProject(): Project | undefined {
+    const id = Number(this.form.getRawValue().projectId);
+    return this.projects.find((p) => p.id === id);
+  }
+
+  private async loadProjects(): Promise<void> {
+    try {
+      this.projects = (await this.projectsApi.list(true, false)).filter(
+        (p) => p.active
+      );
+    } catch {
+      this.projects = [];
+    }
+  }
+
+  private syncLeaderControl(): void {
+    const ctrl = this.form.get('projectLeader');
+    if (!ctrl) {
+      return;
+    }
+    if (this.leaderBlocked) {
+      ctrl.setValue(false);
+      ctrl.disable({ emitEvent: false });
+      return;
+    }
+    ctrl.enable({ emitEvent: false });
   }
 
   private async toast(

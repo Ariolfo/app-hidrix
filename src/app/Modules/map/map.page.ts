@@ -14,8 +14,11 @@ import * as L from 'leaflet';
 import { environment } from '../../../environments/environment';
 import { Sensor, mapPinStatus, isSensorOffline } from '../../Shared/Models/sensor';
 import { Station } from '../../Shared/Models/station';
+import { AuditService } from '../../Shared/Services/audit.service';
 import { CropService } from '../../Shared/Services/crop.service';
 import { AuthService } from '../../Shared/Services/auth.service';
+import { VisualitiRefreshBus } from '../../Shared/Services/visualiti-refresh.bus';
+import { CountryHistorySyncService } from '../../Shared/Services/country-history-sync.service';
 import { SensorDataCacheService } from '../../Shared/Services/sensor-data-cache.service';
 import { SensorService } from '../../Shared/Services/sensor.service';
 import { StationCacheService } from '../../Shared/Services/station-cache.service';
@@ -36,6 +39,12 @@ const STATUS_COLORS: Record<string, string> = {
   attention: '#E53935',
   deficit: '#E53935',
 };
+
+/** Pin pastel de estaciones no asignadas al agricultor. */
+const LOCKED_PIN_COLOR = '#CE93D8';
+
+/** Radio de vista del mapa alrededor de las estaciones del agricultor. */
+const FARMER_VIEW_RADIUS_KM = 10;
 
 @Component({
   selector: 'app-map',
@@ -66,14 +75,23 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
   private usingSatellite = true;
   private mapReady = false;
   private stationsReady = false;
+  private opened = false;
+  private gotGps = false;
+  private userId: string | null = null;
+  /** Agricultor: el mapa se centra en sus estaciones (radio 100 km). */
+  private focusAssignedStations = false;
+  private refreshSub: { unsubscribe(): void } | null = null;
 
   constructor(
     private readonly stationService: StationService,
     private readonly stationCache: StationCacheService,
     private readonly sensorService: SensorService,
     private readonly sensorCache: SensorDataCacheService,
+    private readonly countryHistorySync: CountryHistorySyncService,
     private readonly cropService: CropService,
     private readonly auth: AuthService,
+    private readonly audit: AuditService,
+    private readonly refreshBus: VisualitiRefreshBus,
     private readonly router: Router,
     private readonly menuCtrl: MenuController,
     private readonly toastCtrl: ToastController,
@@ -109,8 +127,25 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     } catch {
       this.cropFilters = ['Aguacate', 'Cacao', 'Lima', 'Papaya'];
     }
+    const user = await this.auth.getUser();
+    this.userId = user?.id ?? null;
+    const roles = (user?.roles ?? []).map((r) => r.toLowerCase());
+    this.focusAssignedStations = !(
+      roles.includes('admin') || roles.includes('superuser')
+    );
+    if (this.focusAssignedStations && (await this.auth.isAdmin())) {
+      this.focusAssignedStations = false;
+    }
+    this.refreshSub = this.refreshBus.requests.subscribe(() => {
+      void this.refresh();
+    });
     await this.resolveLocation();
-    await this.loadStations();
+    const gps = this.gotGps
+      ? { lat: this.centerLat, lng: this.centerLng }
+      : { lat: null, lng: null };
+    // El ingreso se registra al abrir, sin esperar el inventario de Visualiti.
+    void this.audit.recordOpen('/map', gps.lat, gps.lng);
+    await this.loadStations({ forceNetwork: this.consumeForce() });
   }
 
   ngAfterViewInit(): void {
@@ -123,11 +158,28 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
    */
   ionViewDidEnter(): void {
     this.scheduleRelayout();
+    if (!this.opened) {
+      this.opened = true;
+      return;
+    }
+    if (this.consumeForce()) {
+      void this.refresh();
+    }
   }
 
   ngOnDestroy(): void {
+    this.refreshSub?.unsubscribe();
     this.map?.remove();
     this.map = null;
+  }
+
+  private consumeForce(): boolean {
+    const state = history.state as { forceVisualiti?: boolean } | null;
+    if (!state?.forceVisualiti) {
+      return false;
+    }
+    history.replaceState({ ...state, forceVisualiti: false }, '');
+    return true;
   }
 
   /**
@@ -167,15 +219,33 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * Prefetch del histórico en background y navega al detalle con snapshot del sensor.
-   * @param sensor Sensor seleccionado en el mapa.
+   * El agricultor ve todas las estaciones, pero solo consulta las asignadas.
    */
   openSensor(sensor: Sensor): void {
+    if (sensor.canConsult === false) {
+      void this.toastCtrl
+        .create({
+          message:
+            'Esta estación está visible en el mapa, pero no tiene asignación para consultar sus datos.',
+          duration: 3200,
+          color: 'warning',
+          position: 'bottom',
+        })
+        .then((t) => t.present());
+      return;
+    }
+
     this.sensorCache.setSensor(sensor);
     // Dispara with-history mientras navega (caché lista al pintar la gráfica).
     this.sensorService.prefetchWithHistory(sensor.id, '7d');
     void this.router.navigate(['/sensor', sensor.id], {
       state: { sensor },
     });
+  }
+
+  /** True si el usuario puede abrir el detalle de la estación. */
+  canOpen(sensor: Sensor): boolean {
+    return sensor.canConsult !== false;
   }
 
   isOffline(sensor: Sensor): boolean {
@@ -196,6 +266,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       this.centerLng = pos.coords.longitude;
       this.mapLat = this.centerLat;
       this.mapLng = this.centerLng;
+      this.gotGps = true;
     } catch {
       // Fallback al centro por defecto (Valle / Roldanillo).
     }
@@ -207,11 +278,12 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
    */
   private async loadStations(options?: {
     forceNetwork?: boolean;
+    retried?: boolean;
   }): Promise<void> {
     const forceNetwork = options?.forceNetwork === true;
     this.error = null;
 
-    const cached = await this.stationCache.read();
+    const cached = await this.stationCache.read(this.userId);
     const hasCache = !!cached?.stations?.length;
     if (hasCache) {
       this.stations = cached!.stations;
@@ -252,6 +324,21 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       this.error =
         e instanceof Error ? e.message : 'No se pudieron cargar estaciones';
       if (this.isAuthError(e)) {
+        if (!options?.retried) {
+          const renewed = await this.auth.refresh();
+          if (renewed && !this.auth.wasLastRefreshOffline()) {
+            await this.loadStations({ forceNetwork, retried: true });
+            return;
+          }
+        }
+        if (
+          this.auth.wasLastRefreshOffline() ||
+          (await this.auth.hasLocalSession())
+        ) {
+          this.enriching = false;
+          this.loading = false;
+          return;
+        }
         await this.auth.logout();
         await this.router.navigateByUrl('/login');
         return;
@@ -310,7 +397,8 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       this.centerLng,
       environment.defaultRadiusKm,
       true,
-      true
+      true,
+      opts.preferSkeletonFirst
     );
     const finalStations =
       enriched.length > 0
@@ -326,7 +414,9 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     if (finalStations.length > 0) {
       this.stations = finalStations;
       this.applyStationsToView();
-      await this.stationCache.write(finalStations);
+      await this.stationCache.write(this.userId, finalStations);
+      // Snapshot del catálogo se mantiene; además baja 30d del país del usuario.
+      this.countryHistorySync.scheduleFromStations(finalStations);
     } else if (!this.stations.length) {
       throw new Error('No se pudieron cargar estaciones');
     }
@@ -348,14 +438,16 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     lng: number,
     radiusKm: number,
     all = false,
-    includeSensors = true
+    includeSensors = true,
+    refresh = false
   ): Promise<Station[]> {
     return this.stationService.getNearby(
       lat,
       lng,
       radiusKm,
       includeSensors,
-      all
+      all,
+      refresh
     );
   }
 
@@ -587,8 +679,11 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     const visible = this.filteredSensors;
     for (const sensor of visible) {
       const [lat, lng] = this.markerPosition(sensor);
+      const locked = sensor.canConsult === false;
       const pinStatus = mapPinStatus(sensor);
-      const color = STATUS_COLORS[pinStatus] ?? STATUS_COLORS['no_data'];
+      const color = locked
+        ? LOCKED_PIN_COLOR
+        : STATUS_COLORS[pinStatus] ?? STATUS_COLORS['no_data'];
       const labelBelow = this.channelFromId(sensor.id) === 2;
       const marker = L.marker([lat, lng], {
         icon: this.markerIcon(sensor.id, color, labelBelow),
@@ -598,7 +693,8 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
       marker.bindPopup(
         `<strong>${this.escapeHtml(sensor.name)}</strong><br/>` +
           `${this.escapeHtml(sensor.id)} · humedad: ${this.escapeHtml(sensor.status)}<br/>` +
-          `estación: ${this.escapeHtml(conn)} · hardware: ${this.escapeHtml(hw)}`
+          `estación: ${this.escapeHtml(conn)} · hardware: ${this.escapeHtml(hw)}` +
+          (locked ? '<br/><em>Sin asignación para consultar</em>' : '')
       );
       marker.on('click', () => {
         this.openSensor(sensor);
@@ -616,6 +712,9 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
           st.online === false ||
           (st.connectivity || '').toLowerCase() === 'offline';
         const color = offline ? STATUS_COLORS['offline'] : '#309020';
+        if (st.latitude == null || st.longitude == null) {
+          continue;
+        }
         const marker = L.marker([st.latitude, st.longitude], {
           icon: this.markerIcon(st.id, color, false),
         });
@@ -694,7 +793,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
   private syncInViewList(): void {
     const markerSensors = this.mapMarkerSensors();
     if (!this.map) {
-      this.inViewSensors = markerSensors;
+      this.inViewSensors = this.sortSensorsForList(markerSensors);
       this.cdr.markForCheck();
       return;
     }
@@ -702,25 +801,68 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     const width = host.clientWidth;
     const height = host.clientHeight;
     if (width < 20 || height < 20) {
-      this.inViewSensors = markerSensors;
+      this.inViewSensors = this.sortSensorsForList(markerSensors);
       this.cdr.markForCheck();
       return;
     }
-    this.inViewSensors = markerSensors.filter((sensor) => {
-      const [lat, lng] = this.markerPosition(sensor);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-        return false;
-      }
-      const point = this.map!.latLngToContainerPoint(L.latLng(lat, lng));
-      return point.x >= -24 && point.y >= -24 && point.x <= width + 24 && point.y <= height + 24;
-    });
+    this.inViewSensors = this.sortSensorsForList(
+      markerSensors.filter((sensor) => {
+        const [lat, lng] = this.markerPosition(sensor);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          return false;
+        }
+        const point = this.map!.latLngToContainerPoint(L.latLng(lat, lng));
+        return (
+          point.x >= -24 &&
+          point.y >= -24 &&
+          point.x <= width + 24 &&
+          point.y <= height + 24
+        );
+      })
+    );
     this.cdr.markForCheck();
+  }
+
+  /** Primero las estaciones del agricultor; el resto opacas debajo. */
+  private sortSensorsForList(sensors: Sensor[]): Sensor[] {
+    return [...sensors].sort((a, b) => {
+      const aOpen = a.canConsult === false ? 1 : 0;
+      const bOpen = b.canConsult === false ? 1 : 0;
+      if (aOpen !== bOpen) {
+        return aOpen - bOpen;
+      }
+      return a.name.localeCompare(b.name, 'es');
+    });
   }
 
   private fitBounds(): void {
     if (!this.map) {
       return;
     }
+
+    if (this.focusAssignedStations) {
+      const assigned = this.assignedStationPoints();
+      if (assigned.length > 0) {
+        const lat =
+          assigned.reduce((sum, p) => sum + p.lat, 0) / assigned.length;
+        const lng =
+          assigned.reduce((sum, p) => sum + p.lng, 0) / assigned.length;
+        this.mapLat = lat;
+        this.mapLng = lng;
+        this.centerLat = lat;
+        this.centerLng = lng;
+        // toBounds(size): cada lado queda a size/2 del centro → radio 100 km.
+        const bounds = L.latLng(lat, lng).toBounds(
+          FARMER_VIEW_RADIUS_KM * 1000 * 2
+        );
+        this.map.fitBounds(bounds, {
+          padding: [24, 24],
+          animate: false,
+        });
+        return;
+      }
+    }
+
     const pts: L.LatLngExpression[] = this.mapMarkerSensors().map((s) => {
       const [lat, lng] = this.markerPosition(s);
       return [lat, lng] as L.LatLngExpression;
@@ -741,6 +883,28 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.map.setView([this.mapLat, this.mapLng], 11);
     }
+  }
+
+  /** Coordenadas de las estaciones asignadas al agricultor. */
+  private assignedStationPoints(): { lat: number; lng: number }[] {
+    const byStation = new Map<string, { lat: number; lng: number }>();
+    for (const sensor of this.sensors) {
+      if (sensor.canConsult === false) {
+        continue;
+      }
+      const [lat, lng] = this.markerPosition(sensor);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        continue;
+      }
+      const key = sensor.stationId || sensor.id;
+      if (!byStation.has(key)) {
+        byStation.set(key, {
+          lat: sensor.latitude ?? lat,
+          lng: sensor.longitude ?? lng,
+        });
+      }
+    }
+    return [...byStation.values()];
   }
 
   private isAuthError(error: unknown): boolean {

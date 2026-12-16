@@ -11,6 +11,7 @@ const INVENTORY_TTL_MS = 24 * 60 * 60 * 1000;
 /** Snapshot local del catálogo de estaciones. */
 export interface StationsCacheSnapshot {
   savedAt: number;
+  userId: string;
   stations: Station[];
 }
 
@@ -23,8 +24,11 @@ export class StationCacheService {
   private memory: StationsCacheSnapshot | null = null;
 
   /** Lee el último catálogo guardado (memoria → Preferences). */
-  async read(): Promise<StationsCacheSnapshot | null> {
-    if (this.memory?.stations?.length) {
+  async read(userId: string | null): Promise<StationsCacheSnapshot | null> {
+    if (!userId) {
+      return null;
+    }
+    if (this.memory?.stations?.length && this.memory.userId === userId) {
       return this.memory;
     }
     try {
@@ -33,7 +37,11 @@ export class StationCacheService {
         return null;
       }
       const parsed = JSON.parse(raw.value) as StationsCacheSnapshot;
-      if (!parsed?.stations?.length || typeof parsed.savedAt !== 'number') {
+      if (
+        !parsed?.stations?.length ||
+        typeof parsed.savedAt !== 'number' ||
+        parsed.userId !== userId
+      ) {
         return null;
       }
       this.memory = parsed;
@@ -44,12 +52,13 @@ export class StationCacheService {
   }
 
   /** Guarda el catálogo (tras un fetch exitoso con sensores). */
-  async write(stations: Station[]): Promise<void> {
-    if (!stations?.length) {
+  async write(userId: string | null, stations: Station[]): Promise<void> {
+    if (!userId || !stations?.length) {
       return;
     }
     const snapshot: StationsCacheSnapshot = {
       savedAt: Date.now(),
+      userId,
       stations,
     };
     this.memory = snapshot;

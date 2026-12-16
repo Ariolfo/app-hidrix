@@ -17,6 +17,48 @@ export interface AdminUser {
   countryId?: number | null;
   departmentId?: number | null;
   cityId?: number | null;
+  projectId?: number | null;
+  projectName?: string | null;
+  isProjectLeader?: boolean;
+  isSuperUser?: boolean;
+}
+
+export interface FarmerDirectory {
+  countries: FarmerCountryGroup[];
+  stats: FarmerStats;
+}
+
+export interface FarmerCountryGroup {
+  countryName: string;
+  projects: FarmerProjectGroup[];
+}
+
+export interface FarmerProjectGroup {
+  projectName: string;
+  farmers: FarmerRow[];
+}
+
+export interface FarmerRow {
+  id: string;
+  name: string;
+  email: string;
+  active: boolean;
+  countryName: string;
+  projectName: string;
+}
+
+export interface FarmerStats {
+  total: number;
+  active: number;
+  withProject: number;
+  withoutProject: number;
+  byCountry: FarmerStatTile[];
+  byProject: FarmerStatTile[];
+}
+
+export interface FarmerStatTile {
+  label: string;
+  count: number;
 }
 
 export interface CreateAdminPayload {
@@ -26,6 +68,14 @@ export interface CreateAdminPayload {
   country: string;
   department: string;
   city: string;
+  projectId: number;
+  projectLeader: boolean;
+}
+
+export interface UpdateAdminPayload {
+  name: string;
+  projectId: number | null;
+  projectLeader: boolean;
 }
 
 /**
@@ -53,10 +103,17 @@ export class AdminUsersService {
     return firstValueFrom(this.api.post<AdminUser>('/admin/admins', payload, token));
   }
 
-  async update(id: string, name: string): Promise<AdminUser> {
+  async update(id: string, payload: UpdateAdminPayload): Promise<AdminUser> {
     const token = await this.auth.getAccessToken();
     return firstValueFrom(
-      this.api.put<AdminUser>(`/admin/admins/${id}`, { name }, token)
+      this.api.put<AdminUser>(`/admin/admins/${id}`, payload, token)
+    );
+  }
+
+  async farmers(): Promise<FarmerDirectory> {
+    const token = await this.auth.getAccessToken();
+    return firstValueFrom(
+      this.api.get<FarmerDirectory>('/admin/farmers', { token })
     );
   }
 

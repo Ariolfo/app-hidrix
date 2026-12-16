@@ -4,9 +4,7 @@
       <ion-button (click)="openMenu()" aria-label="Menú">
         <ion-icon slot="icon-only" name="menu-outline"></ion-icon>
       </ion-button>
-      <ion-button (click)="goHome()" aria-label="Inicio" color="primary">
-        <ion-icon slot="icon-only" name="home-outline"></ion-icon>
-      </ion-button>
+      <app-home-refresh></app-home-refresh>
     </ion-buttons>
     <ion-title>Crear Admin</ion-title>
     <ion-buttons slot="end">
@@ -38,6 +36,11 @@
         <ion-label>
           <h2>{{ a.name }}</h2>
           <p>{{ a.email }}</p>
+          <p *ngIf="a.isSuperUser">Superusuario</p>
+          <p *ngIf="a.projectName">
+            {{ a.projectName }}
+            <span *ngIf="a.isProjectLeader"> · Líder</span>
+          </p>
           <p [class.inactive]="!a.active">
             {{ a.active ? 'Activo' : 'Inactivo' }}
             <span *ngIf="isSelf(a)"> · Tú</span>

@@ -17,13 +17,12 @@
 
       <ion-item class="outlined">
         <ion-input
-          label="Correo electrónico"
+          label="Correo o usuario"
           labelPlacement="stacked"
           formControlName="email"
-          type="email"
-          autocomplete="email"
-          inputmode="email"
-          placeholder="correo@ejemplo.com"
+          type="text"
+          autocomplete="username"
+          placeholder="correo@ejemplo.com o usuario"
         ></ion-input>
       </ion-item>
 
@@ -46,6 +45,19 @@
             <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
           </ion-button>
         </ion-input>
+      </ion-item>
+
+      <ion-item class="consent" lines="none">
+        <ion-checkbox
+          slot="start"
+          formControlName="dataHandlingAccepted"
+          [disabled]="submitting"
+        ></ion-checkbox>
+        <ion-label class="ion-text-wrap">
+          Autorizo el tratamiento de mis datos personales.
+          <app-privacy-policy-link></app-privacy-policy-link>
+          <a class="consent-summary" routerLink="/manejo-datos">Ver resumen</a>
+        </ion-label>
       </ion-item>
 
     </ion-list>

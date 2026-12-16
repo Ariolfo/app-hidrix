@@ -131,6 +131,14 @@
   box-shadow: 0 4px 12px rgba(16, 96, 192, 0.22);
 }
 
+.module-card.locked {
+  background: #90a4ae;
+  box-shadow: none;
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.35);
+}
+
 .module-line {
   display: block;
   width: 100%;
@@ -142,7 +150,8 @@
   letter-spacing: 0.01em;
 }
 
-.offline-tag {
+.offline-tag,
+.locked-tag {
   display: inline-block;
   margin-left: 0.45rem;
   padding: 0.1rem 0.4rem;

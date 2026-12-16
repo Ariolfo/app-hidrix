@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
 
 import { AdminGuard } from './Shared/Guards/admin.guard';
+import { LeaderOrAdminGuard } from './Shared/Guards/leader-or-admin.guard';
 import { AuthGuard } from './Shared/Guards/auth.guard';
 
 const routes: Routes = [
@@ -25,6 +26,13 @@ const routes: Routes = [
     loadChildren: () =>
       import('./Modules/register/register.module').then(
         (m) => m.RegisterPageModule
+      ),
+  },
+  {
+    path: 'manejo-datos',
+    loadChildren: () =>
+      import('./Modules/data-handling/data-handling.module').then(
+        (m) => m.DataHandlingPageModule
       ),
   },
   {
@@ -59,9 +67,25 @@ const routes: Routes = [
   },
   {
     path: 'sensors',
-    canActivate: [AuthGuard, AdminGuard],
+    canActivate: [AuthGuard, LeaderOrAdminGuard],
     loadChildren: () =>
       import('./Modules/sensors/sensors.module').then((m) => m.SensorsPageModule),
+  },
+  {
+    path: 'projects',
+    canActivate: [AuthGuard, AdminGuard],
+    loadChildren: () =>
+      import('./Modules/projects/projects.module').then(
+        (m) => m.ProjectsPageModule
+      ),
+  },
+  {
+    path: 'project-sensors',
+    canActivate: [AuthGuard, AdminGuard],
+    loadChildren: () =>
+      import('./Modules/project-sensors/project-sensors.module').then(
+        (m) => m.ProjectSensorsPageModule
+      ),
   },
   {
     path: 'crops',

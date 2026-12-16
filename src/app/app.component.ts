@@ -15,9 +15,11 @@ import {
   chevronBackOutline,
   chevronDownOutline,
   chevronForwardOutline,
+  createOutline,
   documentTextOutline,
   downloadOutline,
   flaskOutline,
+  folderOutline,
   helpCircleOutline,
   homeOutline,
   leafOutline,
@@ -25,14 +27,15 @@ import {
   mailOutline,
   mapOutline,
   menuOutline,
+  shieldCheckmarkOutline,
   pauseCircleOutline,
+  peopleOutline,
   personAddOutline,
   personRemoveOutline,
   playCircleOutline,
   radioOutline,
   refreshOutline,
   settingsOutline,
-  shieldCheckmarkOutline,
   trashOutline,
   waterOutline,
 } from 'ionicons/icons';
@@ -41,6 +44,8 @@ import { filter, Subject, takeUntil } from 'rxjs';
 import { environment } from '../environments/environment';
 import { AuthService } from './Shared/Services/auth.service';
 import { LEGAL_URLS, openExternal } from './Shared/legal';
+import { FarmerStationService } from './Shared/Services/farmer-station.service';
+import { OfflineSyncService } from './Shared/Services/offline-sync.service';
 
 addIcons({
   'mail-outline': mailOutline,
@@ -60,10 +65,13 @@ addIcons({
   'add-outline': addOutline,
   'settings-outline': settingsOutline,
   'flask-outline': flaskOutline,
+  'folder-outline': folderOutline,
+  'people-outline': peopleOutline,
   'person-add-outline': personAddOutline,
   'trash-outline': trashOutline,
   'pause-circle-outline': pauseCircleOutline,
   'play-circle-outline': playCircleOutline,
+  'create-outline': createOutline,
   'chevron-back-outline': chevronBackOutline,
   'chevron-down-outline': chevronDownOutline,
   'chevron-forward-outline': chevronForwardOutline,
@@ -88,6 +96,11 @@ export class AppComponent implements OnInit, OnDestroy {
       url: '/irrigation-event-notes',
       icon: 'document-text-outline',
     },
+    {
+      title: 'Tratamiento de datos',
+      url: '/manejo-datos',
+      icon: 'shield-checkmark-outline',
+    },
   ];
 
   /** Visible en el menú principal solo para administradores. */
@@ -105,12 +118,35 @@ export class AppComponent implements OnInit, OnDestroy {
   ];
 
   readonly adminPages = [
+    {
+      title: 'Gestión proyectos',
+      url: '/projects',
+      icon: 'folder-outline',
+    },
     { title: 'Cultivos', url: '/crops', icon: 'leaf-outline' },
-    { title: 'Sensores · cultivos', url: '/sensors', icon: 'radio-outline' },
-    { title: 'Crear Admin', url: '/admin-users', icon: 'person-add-outline' },
+    {
+      title: 'Sensores proyecto',
+      url: '/project-sensors',
+      icon: 'settings-outline',
+    },
+    {
+      title: 'Sensores · agricultor',
+      url: '/sensors',
+      icon: 'radio-outline',
+    },
+  ];
+
+  readonly userPages = [
+    { title: 'Crear admin', url: '/admin-users', icon: 'person-add-outline' },
+    {
+      title: 'Gestión usuarios agricultores',
+      url: '/admin-users/farmers',
+      icon: 'people-outline',
+    },
   ];
 
   isAdmin = false;
+  isProjectLeader = false;
   showBrandFooter =
     typeof location === 'undefined' ||
     (location.pathname !== '/' && location.pathname !== '/splash');
@@ -124,7 +160,9 @@ export class AppComponent implements OnInit, OnDestroy {
     private readonly swUpdate: SwUpdate,
     private readonly alertCtrl: AlertController,
     private readonly loadingCtrl: LoadingController,
-    private readonly toastCtrl: ToastController
+    private readonly toastCtrl: ToastController,
+    private readonly offlineSync: OfflineSyncService,
+    private readonly farmerStations: FarmerStationService
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -143,10 +181,12 @@ export class AppComponent implements OnInit, OnDestroy {
     await this.auth.getUser();
     this.auth.user$.pipe(takeUntil(this.destroy$)).subscribe((user) => {
       this.isAdmin = !!user?.roles?.some((r) => r.toLowerCase() === 'admin');
+      void this.refreshLeaderFlag(!!user);
       this.cdr.markForCheck();
     });
 
     this.watchPwaUpdates();
+    await this.offlineSync.start();
 
     if (!Capacitor.isNativePlatform()) {
       return;
@@ -158,6 +198,20 @@ export class AppComponent implements OnInit, OnDestroy {
     } catch {
       // Emuladores sin plugin StatusBar: ignorar.
     }
+  }
+
+  private async refreshLeaderFlag(signedIn: boolean): Promise<void> {
+    if (!signedIn || this.isAdmin) {
+      this.isProjectLeader = false;
+      this.cdr.markForCheck();
+      return;
+    }
+    try {
+      this.isProjectLeader = await this.farmerStations.canView();
+    } catch {
+      this.isProjectLeader = false;
+    }
+    this.cdr.markForCheck();
   }
 
   ngOnDestroy(): void {

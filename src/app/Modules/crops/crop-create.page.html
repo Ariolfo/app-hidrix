@@ -2,9 +2,7 @@
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/crops"></ion-back-button>
-      <ion-button (click)="goHome()" aria-label="Inicio" color="primary">
-        <ion-icon slot="icon-only" name="home-outline"></ion-icon>
-      </ion-button>
+      <app-home-refresh></app-home-refresh>
     </ion-buttons>
     <ion-title>{{ pageTitle }}</ion-title>
   </ion-toolbar>

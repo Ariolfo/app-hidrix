@@ -1,0 +1,58 @@
+.page {
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --padding-top: 8px;
+  --padding-bottom: 24px;
+}
+
+.state {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  min-height: 40vh;
+  text-align: center;
+  color: var(--ion-color-medium);
+}
+
+.state.compact {
+  min-height: auto;
+  padding: 12px 0;
+}
+
+.state.error {
+  color: var(--ion-color-danger);
+}
+
+.block {
+  margin-bottom: 20px;
+}
+
+.block h2 {
+  margin: 8px 0 4px;
+  font-size: 1.05rem;
+}
+
+.hint {
+  margin: 0 0 10px;
+  color: var(--ion-color-medium);
+  font-size: 0.9rem;
+}
+
+.hint.country {
+  margin: 8px 16px 0;
+  font-weight: 600;
+}
+
+.create-form {
+  margin: 12px 0;
+  display: grid;
+  gap: 4px;
+}
+
+.bottom {
+  padding-bottom: 32px;
+}
+
+.unassigned-title {
+  margin-top: 18px;
+}

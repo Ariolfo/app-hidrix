@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 import { RouterModule, Routes } from '@angular/router';
 
 import { MetodoCCEstimatePage } from './metodo-cc-estimate.page';
+import { HomeRefreshModule } from '../../Shared/Components/home-refresh/home-refresh.module';
 
 const routes: Routes = [
   { path: '', component: MetodoCCEstimatePage },
@@ -16,6 +17,7 @@ const routes: Routes = [
     CommonModule,
     FormsModule,
     IonicModule,
+    HomeRefreshModule,
     RouterModule.forChild(routes),
   ],
   declarations: [MetodoCCEstimatePage],

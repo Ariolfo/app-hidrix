@@ -6,6 +6,7 @@ import { RouterModule, Routes } from '@angular/router';
 
 import { CropCreatePage } from './crop-create.page';
 import { CropsPage } from './crops.page';
+import { HomeRefreshModule } from '../../Shared/Components/home-refresh/home-refresh.module';
 
 const routes: Routes = [
   { path: '', component: CropsPage },
@@ -18,6 +19,7 @@ const routes: Routes = [
     CommonModule,
     ReactiveFormsModule,
     IonicModule,
+    HomeRefreshModule,
     RouterModule.forChild(routes),
   ],
   declarations: [CropsPage, CropCreatePage],

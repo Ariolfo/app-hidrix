@@ -38,6 +38,8 @@ export class AuthService {
   private currentUser: User | null = null;
   private hydrated = false;
   private cookieSession = false;
+  /** La última renovación falló por red, no porque la sesión sea inválida. */
+  private lastRefreshOffline = false;
   /** Varias pantallas pueden pedir renovar a la vez; sale una sola petición. */
   private refreshInFlight: Promise<boolean> | null = null;
   private readonly userSubject = new BehaviorSubject<User | null>(null);
@@ -60,6 +62,8 @@ export class AuthService {
       country: payload.country,
       department: payload.department,
       city: payload.city,
+      projectId: payload.projectId,
+      userName: payload.userName.trim().toLowerCase(),
       platform: payload.platform ?? this.detectPlatform(),
       ...(payload.deviceId ? { deviceId: payload.deviceId } : {}),
     };
@@ -76,6 +80,16 @@ export class AuthService {
     }
     await this.persistAuthResponse(auth);
     return auth;
+  }
+
+  /** Usuario libre sugerido a partir del nombre completo. */
+  async suggestUserName(name: string): Promise<string> {
+    const data = await firstValueFrom(
+      this.api.get<{ userName: string }>('/auth/username-suggestion', {
+        params: { name },
+      })
+    );
+    return (data.userName ?? '').trim().toLowerCase();
   }
 
   /**
@@ -135,9 +149,10 @@ export class AuthService {
           })
         );
         this.cookieSession = true;
+        this.lastRefreshOffline = false;
         return true;
-      } catch {
-        return false;
+      } catch (e) {
+        return this.keepSessionAfterRefreshError(e);
       }
     }
 
@@ -157,10 +172,25 @@ export class AuthService {
       );
       const nextRefresh = result.refreshToken ?? this.refreshToken;
       await this.persistSession(result.accessToken, nextRefresh, this.currentUser);
+      this.lastRefreshOffline = false;
       return true;
-    } catch {
-      return false;
+    } catch (e) {
+      return this.keepSessionAfterRefreshError(e);
     }
+  }
+
+  /** Hay sesión guardada en el teléfono (sigue válida hasta cerrar sesión o desinstalar). */
+  async hasLocalSession(): Promise<boolean> {
+    await this.ensureHydrated();
+    if (this.api.usesCookieAuth) {
+      return this.cookieSession || !!this.currentUser;
+    }
+    return !!(this.accessToken || this.refreshToken);
+  }
+
+  /** True si el último intento de renovar no pudo salir a la red. */
+  wasLastRefreshOffline(): boolean {
+    return this.lastRefreshOffline;
   }
 
   async hasSession(): Promise<boolean> {
@@ -305,6 +335,39 @@ export class AuthService {
       }
     }
 
+    this.accessToken = null;
+    this.refreshToken = null;
+    this.currentUser = null;
+    this.cookieSession = false;
+    this.userSubject.next(null);
+    await Preferences.remove({ key: KEY_ACCESS });
+    await Preferences.remove({ key: KEY_REFRESH });
+    await Preferences.remove({ key: KEY_USER });
+  }
+
+  /**
+   * 401 borra la sesión. Un fallo de red la conserva para no pedir la clave al reabrir.
+   */
+  private async keepSessionAfterRefreshError(error: unknown): Promise<boolean> {
+    if (this.isAuthFailure(error)) {
+      this.lastRefreshOffline = false;
+      await this.clearLocalSession();
+      return false;
+    }
+
+    this.lastRefreshOffline = true;
+    return await this.hasLocalSession();
+  }
+
+  private isAuthFailure(error: unknown): boolean {
+    if (!(error instanceof Error)) {
+      return false;
+    }
+    const msg = error.message.toLowerCase();
+    return msg.includes('sesión expirada') || msg.includes('401');
+  }
+
+  private async clearLocalSession(): Promise<void> {
     this.accessToken = null;
     this.refreshToken = null;
     this.currentUser = null;

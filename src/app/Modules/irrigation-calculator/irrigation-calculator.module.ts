@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular';
 import { RouterModule, Routes } from '@angular/router';
 
 import { IrrigationCalculatorPage } from './irrigation-calculator.page';
+import { HomeRefreshModule } from '../../Shared/Components/home-refresh/home-refresh.module';
 
 const routes: Routes = [{ path: '', component: IrrigationCalculatorPage }];
 
@@ -13,6 +14,7 @@ const routes: Routes = [{ path: '', component: IrrigationCalculatorPage }];
     CommonModule,
     FormsModule,
     IonicModule,
+    HomeRefreshModule,
     RouterModule.forChild(routes),
   ],
   declarations: [IrrigationCalculatorPage],

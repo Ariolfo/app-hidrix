@@ -82,7 +82,7 @@ export class MetodoCCEstimatePage implements OnInit {
     );
   }
 
-  /** CC de referencia del cultivo (HidrtbCultivo.Cult_CapacidadCampo). */
+  /** CC de referencia del cultivo (RegutbCultivo.Cult_CapacidadCampo). */
   get cropConstantCc(): number | null {
     const value = this.cropFieldCapacityByName.get(this.selectedCrop.trim());
     return value != null && !Number.isNaN(value) ? value : null;

@@ -4,9 +4,7 @@
       <ion-button (click)="openMenu()" aria-label="Menú">
         <ion-icon slot="icon-only" name="menu-outline"></ion-icon>
       </ion-button>
-      <ion-button (click)="goHome()" aria-label="Inicio" color="primary">
-        <ion-icon slot="icon-only" name="home-outline"></ion-icon>
-      </ion-button>
+      <app-home-refresh></app-home-refresh>
       <ion-button (click)="goToList()" aria-label="Volver">
         <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
       </ion-button>
@@ -116,6 +114,37 @@
           </ion-item>
         </ng-container>
       </ng-container>
+
+      <ion-item>
+        <ion-select
+          label="Proyecto"
+          labelPlacement="stacked"
+          formControlName="projectId"
+          placeholder="Selecciona el proyecto"
+          interface="popover"
+          (ionChange)="onProjectChange()"
+        >
+          <ion-select-option *ngFor="let p of projects" [value]="p.id">
+            {{ p.name }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+      <ion-item>
+        <ion-checkbox
+          formControlName="projectLeader"
+          labelPlacement="end"
+          [disabled]="leaderBlocked"
+        >
+          Admin líder de proyecto
+        </ion-checkbox>
+      </ion-item>
+      <p class="hint">{{ leaderBlocked ? leaderHint : 'Solo puede haber un líder por proyecto.' }}</p>
+      <ion-item *ngIf="isEdit && admin?.isSuperUser">
+        <ion-label>
+          <h3>Superusuario</h3>
+          <p>Puede hacer todo, sin límite de proyecto.</p>
+        </ion-label>
+      </ion-item>
 
       <ion-item *ngIf="isEdit && admin">
         <ion-label>
